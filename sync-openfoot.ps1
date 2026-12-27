@@ -1000,7 +1000,7 @@ const supabaseClient =
    CONFIGURAÇÃO
 ============================================================ */
 
-const TEMPORADA_ATUAL = 2026;
+const TEMPORADA_ATUAL = 2027;
 
 
 /*
