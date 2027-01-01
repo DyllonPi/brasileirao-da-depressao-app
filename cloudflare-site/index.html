@@ -3577,8 +3577,15 @@ async function checkAppUpdate() {
         if (!match) throw new Error("A versão publicada não foi identificada.");
 
         const latestVersion = match[1];
-        const apk = (release.assets || []).find(asset =>
+        // O nome real do arquivo no Release pode ser app-debug.apk.
+        // O rótulo exibido no GitHub não altera o nome do asset.
+        const assets = release.assets || [];
+        const apk = assets.find(asset =>
             asset.name === "brasileirao-da-depressao.apk"
+        ) || assets.find(asset =>
+            asset.name === "app-debug.apk"
+        ) || assets.find(asset =>
+            /\\.apk$/i.test(asset.name || "")
         );
         if (!apk || !apk.browser_download_url) {
             throw new Error("O instalador ainda não está disponível.");
