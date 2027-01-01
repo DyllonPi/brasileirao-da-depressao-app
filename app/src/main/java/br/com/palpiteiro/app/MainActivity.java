@@ -8,6 +8,11 @@ import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ClipData;
+import android.database.Cursor;
+import android.os.Environment;
+import android.provider.Settings;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -178,7 +183,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (pageLoaded && view != null) {
             view.postDelayed(() -> view.evaluateJavascript(
-                    "if (typeof window.refreshCurrentScreen === 'function') { window.refreshCurrentScreen('native-resume'); }",
+                    "if (typeof window.handleUpdateAppResume === 'function') { window.handleUpdateAppResume(); } if (typeof window.refreshCurrentScreen === 'function') { window.refreshCurrentScreen('native-resume'); }",
                     null
             ), 300);
         }
@@ -331,6 +336,111 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 android.util.Log.e("BRASILEIRAO_VERSION", "Não foi possível ler a versão instalada.", e);
                 return "0.0";
+            }
+        }
+
+        private long getSavedUpdateDownloadId() {
+            return getSharedPreferences("app_update", MODE_PRIVATE).getLong("download_id", -1L);
+        }
+
+        @JavascriptInterface
+        public boolean startUpdateDownload(String url) {
+            try {
+                Uri uri = Uri.parse(url);
+                String host = uri.getHost();
+                boolean allowedHost = "github.com".equalsIgnoreCase(host)
+                        || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+                        || "objects.githubusercontent.com".equalsIgnoreCase(host);
+                if (!"https".equalsIgnoreCase(uri.getScheme()) || !allowedHost
+                        || uri.getUserInfo() != null || uri.getPath() == null
+                        || !uri.getPath().contains("/releases/download/")) return false;
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (manager == null) return false;
+                DownloadManager.Request request = new DownloadManager.Request(uri);
+                request.setTitle("Brasileirão da Depressão");
+                request.setDescription("Baixando atualização do aplicativo");
+                request.setMimeType("application/vnd.android.package-archive");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setAllowedOverMetered(true);
+                request.setAllowedOverRoaming(false);
+                request.setDestinationInExternalFilesDir(MainActivity.this,
+                        Environment.DIRECTORY_DOWNLOADS, "brasileirao-update.apk");
+                long id = manager.enqueue(request);
+                getSharedPreferences("app_update", MODE_PRIVATE).edit().putLong("download_id", id).apply();
+                return true;
+            } catch (Exception e) {
+                android.util.Log.e("BRASILEIRAO_UPDATE", "Falha ao iniciar download.", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String getUpdateDownloadStatus() {
+            JSONObject result = new JSONObject();
+            long id = getSavedUpdateDownloadId();
+            if (id < 0) {
+                try { result.put("status", "none"); } catch (Exception ignored) {}
+                return result.toString();
+            }
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) {
+                try { result.put("status", "failed"); } catch (Exception ignored) {}
+                return result.toString();
+            }
+            Cursor cursor = null;
+            try {
+                cursor = manager.query(new DownloadManager.Query().setFilterById(id));
+                if (cursor == null || !cursor.moveToFirst()) {
+                    result.put("status", "failed");
+                    return result.toString();
+                }
+                int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                String state = "running";
+                if (status == DownloadManager.STATUS_SUCCESSFUL) state = "successful";
+                else if (status == DownloadManager.STATUS_FAILED) state = "failed";
+                else if (status == DownloadManager.STATUS_PAUSED) state = "paused";
+                else if (status == DownloadManager.STATUS_PENDING) state = "pending";
+                result.put("status", state);
+                result.put("downloaded", downloaded);
+                result.put("total", total);
+                result.put("percent", total > 0 ? (int) ((downloaded * 100L) / total) : 0);
+            } catch (Exception e) {
+                android.util.Log.e("BRASILEIRAO_UPDATE", "Falha ao consultar download.", e);
+                try { result.put("status", "failed"); } catch (Exception ignored) {}
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+            return result.toString();
+        }
+
+        @JavascriptInterface
+        public String installDownloadedUpdate() {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && !getPackageManager().canRequestPackageInstalls()) {
+                    Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settingsIntent);
+                    return "permission_required";
+                }
+                long id = getSavedUpdateDownloadId();
+                if (id < 0) return "failed";
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (manager == null) return "failed";
+                Uri apkUri = manager.getUriForDownloadedFile(id);
+                if (apkUri == null) return "failed";
+                Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                install.setClipData(ClipData.newRawUri("APK update", apkUri));
+                startActivity(install);
+                return "started";
+            } catch (Exception e) {
+                android.util.Log.e("BRASILEIRAO_UPDATE", "Falha ao abrir instalador.", e);
+                return "failed";
             }
         }
 
