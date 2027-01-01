@@ -1,4 +1,4 @@
-﻿importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js");
 
 firebase.initializeApp({
@@ -46,4 +46,71 @@ return client.focus();
   })
 
 );
+});
+
+
+/* PWA — cache do shell; chamadas externas não são interceptadas. */
+const PWA_CACHE_NAME = "brasileirao-pwa-v1";
+const PWA_SHELL_URLS = [
+    "/",
+    "/index.html",
+    "/manifest.webmanifest",
+    "/images/logo-azul.jpeg"
+];
+
+self.addEventListener("install", (event) => {
+    event.waitUntil(
+        caches.open(PWA_CACHE_NAME)
+            .then((cache) => cache.addAll(PWA_SHELL_URLS))
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener("activate", (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((key) => key.startsWith("brasileirao-pwa-") && key !== PWA_CACHE_NAME)
+                    .map((key) => caches.delete(key))
+            ))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener("fetch", (event) => {
+    const request = event.request;
+    const url = new URL(request.url);
+    if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+    if (request.mode === "navigate") {
+        event.respondWith(
+            fetch(request).then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(PWA_CACHE_NAME).then((cache) => cache.put("/", copy));
+                }
+                return response;
+            }).catch(async () =>
+                (await caches.match("/")) ||
+                (await caches.match("/index.html")) ||
+                Response.error()
+            )
+        );
+        return;
+    }
+
+    if (PWA_SHELL_URLS.includes(url.pathname) || url.pathname.startsWith("/images/")) {
+        event.respondWith(
+            caches.match(request).then((cached) => {
+                const network = fetch(request).then((response) => {
+                    if (response && response.ok) {
+                        const copy = response.clone();
+                        caches.open(PWA_CACHE_NAME).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                });
+                return cached || network;
+            })
+        );
+    }
 });
