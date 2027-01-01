@@ -2655,6 +2655,7 @@ function showHomeFromMenu(){
 
     }
 
+    refreshCurrentScreen("navigation");
 }
 
 function showRankingFromMenu(){
@@ -3546,7 +3547,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -7512,6 +7513,79 @@ async function loadRanking(){
         `;
     }
 }
+
+
+/* ============================================================
+   ATUALIZAÇÃO DAS TELAS AO NAVEGAR E RETOMAR O APLICATIVO
+   Preserva palpites ainda não enviados.
+   ============================================================ */
+let homePredictionsDirty = false;
+let lastVisibleScreenRefreshAt = 0;
+let visibleScreenRefreshRunning = false;
+
+document.addEventListener("input", function(event) {
+    if (event.target && event.target.closest && event.target.closest("#games")) {
+        homePredictionsDirty = true;
+    }
+});
+document.addEventListener("change", function(event) {
+    if (event.target && event.target.closest && event.target.closest("#games")) {
+        homePredictionsDirty = true;
+    }
+});
+
+async function refreshCurrentScreen(reason) {
+    if (visibleScreenRefreshRunning || !currentUser) return;
+    const now = Date.now();
+    if (reason !== "navigation" && now - lastVisibleScreenRefreshAt < 2500) return;
+    lastVisibleScreenRefreshAt = now;
+
+    const visible = id => {
+        const element = document.getElementById(id);
+        return !!element && element.style.display !== "none" &&
+            getComputedStyle(element).display !== "none";
+    };
+
+    visibleScreenRefreshRunning = true;
+    try {
+        if (visible("homeScreen")) {
+            if (homePredictionsDirty) {
+                console.info("Atualização da tela inicial adiada para preservar palpites ainda não enviados.");
+                return;
+            }
+            await loadOpenRound();
+            await loadCalendar();
+            await loadUserPredictions();
+        } else if (visible("roundsScreen")) {
+            await selecionarRodadaEmAndamento();
+        } else if (visible("tableScreen")) {
+            await loadBrazilianLeagueTable();
+        } else if (visible("rankingScreen")) {
+            await loadRanking();
+        } else if (visible("receiptsScreen")) {
+            const detail = document.getElementById("receiptDetail");
+            if (!detail || detail.style.display === "none") {
+                await showReceiptsScreen();
+            }
+        } else if (visible("settingsScreen")) {
+            await showSettingsFromMenu();
+        }
+    } catch (error) {
+        console.warn("Não foi possível atualizar a tela atual:", error);
+    } finally {
+        visibleScreenRefreshRunning = false;
+    }
+}
+
+document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "visible") {
+        refreshCurrentScreen("foreground");
+    }
+});
+window.addEventListener("pageshow", function() {
+    refreshCurrentScreen("pageshow");
+});
+
 
 /* ============================================================
 INICIALIZAÇÃO
