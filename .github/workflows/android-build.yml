@@ -11,6 +11,17 @@ on:
       - 'gradle.properties'
       - '.github/workflows/android-build.yml'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar uma Release Android (requer chave permanente configurada)'
+        required: true
+        type: boolean
+        default: false
+      mark_latest:
+        description: 'Marcar esta Release como a mais recente'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,7 +31,8 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
     env:
-      HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+      HAS_ANY_SIGNING_SECRET: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' || secrets.ANDROID_KEYSTORE_PASSWORD != '' || secrets.ANDROID_KEY_ALIAS != '' || secrets.ANDROID_KEY_PASSWORD != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,13 +48,26 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Prepare persistent signing key
+      - name: Reject incomplete signing configuration
+        if: ${{ env.HAS_ANY_SIGNING_SECRET == 'true' && env.HAS_SIGNING_KEY != 'true' }}
+        run: |
+          echo "::error::A configuração da assinatura está incompleta. Cadastre os quatro secrets ANDROID_* antes de compilar."
+          exit 1
+
+      - name: Prepare and validate persistent signing key
         if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/brasileirao-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/brasileirao-release.jks" >> "$GITHUB_ENV"
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/brasileirao-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "Chave permanente encontrada e validada."
 
       - name: Build signed release APK
         if: ${{ env.HAS_SIGNING_KEY == 'true' }}
@@ -50,7 +75,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+        run: |
+          set -euo pipefail
+          gradle --no-daemon assembleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Build debug APK for validation only
         if: ${{ env.HAS_SIGNING_KEY != 'true' }}
@@ -74,20 +102,24 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Keep previous published installer active until signing is configured
-        if: ${{ env.HAS_SIGNING_KEY != 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release edit android-v1.1.1 --latest
-
       - name: Publish signed APK to GitHub Releases
-        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
+          set -euo pipefail
+          VERSION=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle | head -n 1)
           TAG="android-v${VERSION}"
           APK="app/build/outputs/apk/release/app-release.apk"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Brasileirão da Depressão ${VERSION}" --notes "Instalador Android assinado da versão ${VERSION}." --latest
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Brasileirão da Depressão ${VERSION}" --notes "Instalador Android assinado da versão ${VERSION}."
           gh release upload "$TAG" "$APK#brasileirao-da-depressao.apk" --clobber
-          gh release edit "$TAG" --latest
+          if [ "${{ inputs.mark_latest }}" = "true" ]; then
+            gh release edit "$TAG" --latest
+          fi
+          echo "APK assinado publicado em $TAG."
+
+      - name: Keep existing installer as latest when not publishing
+        if: ${{ !(env.HAS_SIGNING_KEY == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.mark_latest == true) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit android-v1.1.1 --latest
