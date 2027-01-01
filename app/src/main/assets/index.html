@@ -2791,6 +2791,7 @@ function showHomeFromMenu(){
 
     }
 
+    refreshCurrentScreen("navigation");
 }
 
 function showRoundsFromMenu(){
@@ -4222,7 +4223,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -4268,8 +4269,13 @@ async function checkAppUpdate() {
         if (!match) throw new Error("A versão publicada não foi identificada.");
 
         const latestVersion = match[1];
-        const apk = (release.assets || []).find(asset =>
+        const assets = release.assets || [];
+        const apk = assets.find(asset =>
             asset.name === "brasileirao-da-depressao.apk"
+        ) || assets.find(asset =>
+            asset.name === "app-debug.apk"
+        ) || assets.find(asset =>
+            /\.apk$/i.test(asset.name || "")
         );
         if (!apk || !apk.browser_download_url) {
             throw new Error("O instalador ainda não está disponível.");
@@ -8166,6 +8172,79 @@ async function loadRanking(){
         tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:15px;color:#c62828;">Erro ao carregar o ranking de ${descricao}.</td></tr>`;
     }
 }
+
+
+/* ============================================================
+   ATUALIZAÇÃO DAS TELAS AO NAVEGAR E RETOMAR O APLICATIVO
+   Preserva palpites ainda não enviados.
+   ============================================================ */
+let homePredictionsDirty = false;
+let lastVisibleScreenRefreshAt = 0;
+let visibleScreenRefreshRunning = false;
+
+document.addEventListener("input", function(event) {
+    if (event.target && event.target.closest && event.target.closest("#games")) {
+        homePredictionsDirty = true;
+    }
+});
+document.addEventListener("change", function(event) {
+    if (event.target && event.target.closest && event.target.closest("#games")) {
+        homePredictionsDirty = true;
+    }
+});
+
+async function refreshCurrentScreen(reason) {
+    if (visibleScreenRefreshRunning || !currentUser) return;
+    const now = Date.now();
+    if (reason !== "navigation" && now - lastVisibleScreenRefreshAt < 2500) return;
+    lastVisibleScreenRefreshAt = now;
+
+    const visible = id => {
+        const element = document.getElementById(id);
+        return !!element && element.style.display !== "none" &&
+            getComputedStyle(element).display !== "none";
+    };
+
+    visibleScreenRefreshRunning = true;
+    try {
+        if (visible("homeScreen")) {
+            if (homePredictionsDirty) {
+                console.info("Atualização da tela inicial adiada para preservar palpites ainda não enviados.");
+                return;
+            }
+            await loadOpenRound();
+            await loadCalendar();
+            await loadUserPredictions();
+        } else if (visible("roundsScreen")) {
+            await selecionarRodadaEmAndamento();
+        } else if (visible("tableScreen")) {
+            await loadBrazilianLeagueTable();
+        } else if (visible("rankingScreen")) {
+            await loadRanking();
+        } else if (visible("receiptsScreen")) {
+            const detail = document.getElementById("receiptDetail");
+            if (!detail || detail.style.display === "none") {
+                await showReceiptsScreen();
+            }
+        } else if (visible("settingsScreen")) {
+            await showSettingsFromMenu();
+        }
+    } catch (error) {
+        console.warn("Não foi possível atualizar a tela atual:", error);
+    } finally {
+        visibleScreenRefreshRunning = false;
+    }
+}
+
+document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "visible") {
+        refreshCurrentScreen("foreground");
+    }
+});
+window.addEventListener("pageshow", function() {
+    refreshCurrentScreen("pageshow");
+});
+
 
 /* ============================================================
 INICIALIZAÇÃO
