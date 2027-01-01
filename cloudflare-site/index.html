@@ -8,6 +8,13 @@
 <meta
     name="viewport"
     content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#254aa5">
+<meta name="description" content="Acompanhe o Brasileirão, envie seus palpites e dispute o ranking com a galera.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/images/logo-azul.jpeg" type="image/jpeg">
+<link rel="apple-touch-icon" href="/images/logo-azul.jpeg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <title>Brasileirão da Depressão</title>
 
@@ -2277,6 +2284,14 @@ CONFIGURACOES
                 <div style="font-size:12px;color:#667085;">Time do coração</div>
                 <div id="settingsClub" style="font-weight:600;margin-top:4px;">Carregando...</div>
             </div>
+        </article>
+
+        <article id="pwaInstallCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
+            <h2 style="font-size:17px;margin:0 0 8px;">Instalar no celular</h2>
+            <p id="pwaInstallStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Prepare seu aplicativo para abrir direto pela tela inicial.</p>
+            <button id="pwaInstallButton" type="button" onclick="installPWA()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
+                Instalar aplicativo
+            </button>
         </article>
 
         <article id="appVersionCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
@@ -7568,6 +7583,106 @@ document.addEventListener(
         );
     }
 })();</script>
+
+
+<script>
+/* PWA — instalação pelo navegador */
+let deferredPwaInstallPrompt = null;
+let pwaServiceWorkerRegistration = null;
+
+function isPwaInstalled() {
+    return window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true;
+}
+
+function updatePwaInstallUi() {
+    const status = document.getElementById("pwaInstallStatus");
+    const button = document.getElementById("pwaInstallButton");
+    if (!status || !button) return;
+
+    if (isPwaInstalled()) {
+        status.textContent = "O Brasileirão da Depressão já está instalado neste dispositivo. As atualizações são recebidas automaticamente.";
+        button.textContent = "Aplicativo instalado";
+        button.disabled = true;
+        button.style.opacity = ".65";
+        return;
+    }
+
+    button.disabled = false;
+    button.style.opacity = "1";
+    button.textContent = deferredPwaInstallPrompt ? "Instalar aplicativo" : "Como instalar";
+
+    if (deferredPwaInstallPrompt) {
+        status.textContent = "Instale diretamente pelo navegador, sem baixar APK.";
+    } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        status.textContent = "No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.";
+    } else {
+        status.textContent = "Se a instalação ainda não estiver disponível pelo botão, abra o menu do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.";
+    }
+}
+
+async function installPWA() {
+    if (isPwaInstalled()) {
+        updatePwaInstallUi();
+        return;
+    }
+
+    if (!deferredPwaInstallPrompt) {
+        const status = document.getElementById("pwaInstallStatus");
+        if (status) {
+            status.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+                ? "No Safari: toque em Compartilhar e selecione “Adicionar à Tela de Início”."
+                : "Abra o menu do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”. Se a opção não aparecer, volte a tentar depois de navegar pelo site.";
+        }
+        return;
+    }
+
+    deferredPwaInstallPrompt.prompt();
+    const choice = await deferredPwaInstallPrompt.userChoice;
+    deferredPwaInstallPrompt = null;
+
+    const status = document.getElementById("pwaInstallStatus");
+    if (status) {
+        status.textContent = choice && choice.outcome === "accepted"
+            ? "Instalação solicitada. Aguarde o navegador concluir."
+            : "Instalação não concluída. Você pode tentar novamente.";
+    }
+    updatePwaInstallUi();
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPwaInstallPrompt = event;
+    updatePwaInstallUi();
+});
+
+window.addEventListener("appinstalled", () => {
+    deferredPwaInstallPrompt = null;
+    updatePwaInstallUi();
+});
+
+window.addEventListener("pageshow", updatePwaInstallUi);
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", async () => {
+        try {
+            pwaServiceWorkerRegistration = await navigator.serviceWorker.register(
+                "/firebase-messaging-sw.js",
+                { scope: "/" }
+            );
+            await pwaServiceWorkerRegistration.update();
+            console.info("PWA: service worker registrado.", pwaServiceWorkerRegistration.scope);
+        } catch (error) {
+            console.error("PWA: falha ao registrar service worker.", error);
+            const status = document.getElementById("pwaInstallStatus");
+            if (status) status.textContent = "Não foi possível preparar a instalação. Verifique a conexão e recarregue a página.";
+        }
+    });
+}
+
+updatePwaInstallUi();
+</script>
 
 </body>
 
