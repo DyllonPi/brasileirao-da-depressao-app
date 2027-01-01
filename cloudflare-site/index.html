@@ -3661,9 +3661,10 @@ function installDownloadedAppUpdate(){
  else if(result==="started")updateScreenMessage("O Android abriu a confirmação de instalação. Confirme para concluir.");
  else updateScreenMessage("Não foi possível abrir o instalador. Tente baixar novamente.");
 }
-function handleUpdateAppResume(){
+async function handleUpdateAppResume(){
  if(!window.AndroidDB||typeof window.AndroidDB.getAppVersionName!=="function")return;
  const installed=window.AndroidDB.getAppVersionName();
+ if(!latestAppVersion) await checkAppUpdate();
  if(latestAppVersion&&compareAppVersions(installed,latestAppVersion)>=0){
   updateScreenMessage("Atualização concluída. Versão "+installed+" instalada.");
   const button=document.getElementById("updateInstallButton");if(button)button.hidden=true;
