@@ -312,6 +312,40 @@ public class MainActivity extends Activity {
     public class DatabaseBridge {
 
         @JavascriptInterface
+        public String getAppVersionName() {
+            try {
+                android.content.pm.PackageInfo info =
+                        getPackageManager().getPackageInfo(getPackageName(), 0);
+                return info.versionName == null ? "0.0" : info.versionName;
+            } catch (Exception e) {
+                android.util.Log.e("BRASILEIRAO_VERSION", "Não foi possível ler a versão instalada.", e);
+                return "0.0";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean openExternalDownloadUrl(String url) {
+            try {
+                Uri uri = Uri.parse(url);
+                String host = uri.getHost();
+                boolean allowedHost = "github.com".equalsIgnoreCase(host)
+                        || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+                        || "objects.githubusercontent.com".equalsIgnoreCase(host);
+                if (!"https".equalsIgnoreCase(uri.getScheme())
+                        || !allowedHost
+                        || uri.getUserInfo() != null) {
+                    android.util.Log.w("BRASILEIRAO_UPDATE", "URL de download rejeitada.");
+                    return false;
+                }
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                return true;
+            } catch (Exception e) {
+                android.util.Log.e("BRASILEIRAO_UPDATE", "Falha ao abrir instalador.", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean openExternalAuthUrl(String url) {
             try {
                 Uri uri = Uri.parse(url);
