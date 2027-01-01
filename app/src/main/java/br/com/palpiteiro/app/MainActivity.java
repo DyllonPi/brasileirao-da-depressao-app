@@ -365,6 +365,8 @@ public class MainActivity extends Activity {
                 request.setAllowedOverRoaming(false);
                 request.setDestinationInExternalFilesDir(MainActivity.this,
                         Environment.DIRECTORY_DOWNLOADS, "brasileirao-update.apk");
+                long previousId = getSavedUpdateDownloadId();
+                if (previousId >= 0) manager.remove(previousId);
                 long id = manager.enqueue(request);
                 getSharedPreferences("app_update", MODE_PRIVATE).edit().putLong("download_id", id).apply();
                 return true;
