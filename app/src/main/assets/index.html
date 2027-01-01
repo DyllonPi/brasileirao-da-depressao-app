@@ -3474,6 +3474,10 @@ async function showReceiptsScreen(){
                 "user_id",
                 currentUser.id
             )
+            .eq(
+                "temporada",
+                TEMPORADA_ATUAL
+            )
             .not(
                 "enviado_em",
                 "is",
@@ -3705,6 +3709,10 @@ async function showReceiptDetail(rodada){
                 .eq(
                     "user_id",
                     currentUser.id
+                )
+                .eq(
+                    "temporada",
+                    TEMPORADA_ATUAL
                 )
                 .eq(
                     "rodada",
