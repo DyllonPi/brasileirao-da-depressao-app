@@ -2420,7 +2420,7 @@ CONFIGURACOES
             <h2 style="font-size:17px;margin:0 0 8px;">Versão do aplicativo</h2>
             <p id="appInstalledVersion" style="font-size:13px;font-weight:600;margin:0 0 8px;">Verificando instalação...</p>
             <p id="appVersionStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Consultando a versão mais recente...</p>
-            <button id="appUpdateButton" type="button" onclick="downloadLatestAppUpdate()" hidden style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
+            <button id="appUpdateButton" type="button" onclick="openAppUpdateScreen()" hidden style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
                 Baixar aplicativo Android
             </button>
         </article>
@@ -2496,7 +2496,7 @@ CONFIGURACOES
             </p>
 
             <div style="font-size:12px;color:#667085;margin-bottom:14px;">
-                Versão: informação ainda não definida no aplicativo.
+                Versão: 1.1.2
             </div>
 
             <h3 style="font-size:15px;margin:0 0 8px;">Regras de pontuação</h3>
@@ -4223,7 +4223,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.1.2";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -4237,87 +4237,120 @@ function compareAppVersions(a, b) {
     return 0;
 }
 
-async function checkAppUpdate() {
-    const status = document.getElementById("appVersionStatus");
-    const installed = document.getElementById("appInstalledVersion");
-    const button = document.getElementById("appUpdateButton");
-    if (!status || !installed || !button) return;
-
-    const isAndroidApp = !!(window.AndroidDB &&
-        typeof window.AndroidDB.getAppVersionName === "function");
-    let currentVersion = APP_VERSION;
-
-    if (isAndroidApp) {
-        try { currentVersion = window.AndroidDB.getAppVersionName() || APP_VERSION; }
-        catch (error) { console.warn("Não foi possível ler a versão instalada.", error); }
-    }
-
-    installed.textContent = (isAndroidApp ? "Versão instalada: " : "Versão do site: ") + currentVersion;
-    status.textContent = "Consultando a versão mais recente...";
-    button.hidden = true;
-    latestAppDownloadUrl = null;
-
-    try {
-        const response = await fetch(APP_RELEASES_API, {
-            headers: { "Accept": "application/vnd.github+json" },
-            cache: "no-store"
-        });
-        if (!response.ok) throw new Error("Consulta de versão indisponível (" + response.status + ").");
-
-        const release = await response.json();
-        const match = String(release.tag_name || "").match(/^android-v(.+)$/);
-        if (!match) throw new Error("A versão publicada não foi identificada.");
-
-        const latestVersion = match[1];
-        const assets = release.assets || [];
-        const apk = assets.find(asset =>
-            asset.name === "brasileirao-da-depressao.apk"
-        ) || assets.find(asset =>
-            asset.name === "app-debug.apk"
-        ) || assets.find(asset =>
-            /\.apk$/i.test(asset.name || "")
-        );
-        if (!apk || !apk.browser_download_url) {
-            throw new Error("O instalador ainda não está disponível.");
-        }
-
-        latestAppDownloadUrl = apk.browser_download_url;
-        const comparison = compareAppVersions(currentVersion, latestVersion);
-
-        if (comparison < 0) {
-            status.textContent = "Nova versão disponível: " + latestVersion + ". Atualize para continuar usando a versão mais recente.";
-            button.textContent = isAndroidApp ? "Instalar versão atualizada" : "Baixar aplicativo atualizado";
-            button.hidden = false;
-        } else if (isAndroidApp) {
-            status.textContent = "Seu aplicativo está atualizado.";
-        } else {
-            status.textContent = "O site está atualizado. Você também pode instalar o aplicativo Android neste dispositivo.";
-            button.textContent = "Baixar aplicativo Android";
-            button.hidden = false;
-        }
-    } catch (error) {
-        console.warn("Falha ao verificar atualização:", error);
-        status.textContent = error.message || "Não foi possível verificar atualizações agora.";
-    }
+let latestAppVersion = null;
+let nativeUpdatePollTimer = null;
+function updateScreenMessage(message) {
+ const el=document.getElementById("updateScreenStatus"); if(el) el.textContent=message;
 }
-
-function downloadLatestAppUpdate() {
-    if (!latestAppDownloadUrl) {
-        checkAppUpdate();
-        return;
-    }
-
-    if (window.AndroidDB &&
-        typeof window.AndroidDB.openExternalDownloadUrl === "function") {
-        const opened = window.AndroidDB.openExternalDownloadUrl(latestAppDownloadUrl);
-        if (!opened) {
-            document.getElementById("appVersionStatus").textContent =
-                "Não foi possível abrir o instalador. Acesse o site pelo navegador para baixar o APK.";
-        }
-        return;
-    }
-
-    window.open(latestAppDownloadUrl, "_blank", "noopener");
+async function checkAppUpdate() {
+ const status=document.getElementById("appVersionStatus");
+ const installed=document.getElementById("appInstalledVersion");
+ const button=document.getElementById("appUpdateButton");
+ const native=!!(window.AndroidDB && typeof window.AndroidDB.getAppVersionName==="function");
+ let current=APP_VERSION;
+ if(native){try{current=window.AndroidDB.getAppVersionName()||APP_VERSION;}catch(e){console.warn(e);}}
+ if(installed) installed.textContent=(native?"Versão instalada: ":"Versão do site: ")+current;
+ if(status) status.textContent="Consultando a versão mais recente...";
+ if(button) button.hidden=true;
+ latestAppDownloadUrl=null; latestAppVersion=null;
+ try{
+  const response=await fetch(APP_RELEASES_API,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
+  if(!response.ok) throw new Error("Consulta de versão indisponível ("+response.status+").");
+  const release=await response.json();
+  const match=String(release.tag_name||"").match(/^android-v(.+)$/);
+  if(!match) throw new Error("A versão publicada não foi identificada.");
+  latestAppVersion=match[1];
+  const assets=release.assets||[];
+  const apk=assets.find(a=>a.name==="brasileirao-da-depressao.apk")||assets.find(a=>a.name==="app-debug.apk")||assets.find(a=>/\.apk$/i.test(a.name||""));
+  if(!apk||!apk.browser_download_url) throw new Error("O instalador ainda não está disponível.");
+  latestAppDownloadUrl=apk.browser_download_url;
+  const newer=compareAppVersions(current,latestAppVersion)<0;
+  const iv=document.getElementById("updateInstalledVersion"); if(iv) iv.textContent=current;
+  const lv=document.getElementById("updateLatestVersion"); if(lv) lv.textContent=latestAppVersion;
+  if(newer){
+   if(status) status.textContent="Nova versão disponível: "+latestAppVersion+".";
+   if(button){button.textContent=native?"Atualizar aplicativo":"Baixar aplicativo atualizado";button.hidden=false;}
+   updateScreenMessage("Encontramos uma nova versão. Você já pode iniciar a atualização.");
+   const primary=document.getElementById("updatePrimaryButton"); if(primary){primary.hidden=false;primary.textContent=native?"Baixar atualização":"Baixar aplicativo atualizado";}
+  }else{
+   if(status) status.textContent=native?"Seu aplicativo está atualizado.":"O site está atualizado.";
+   updateScreenMessage(native?"Seu aplicativo já está na versão mais recente.":"A versão do site está atualizada.");
+   const primary=document.getElementById("updatePrimaryButton"); if(primary) primary.hidden=native;
+   if(button&&!native){button.textContent="Baixar aplicativo Android";button.hidden=false;}
+  }
+ }catch(error){
+  console.warn("Falha ao verificar atualização:",error);
+  if(status) status.textContent=error.message||"Não foi possível verificar atualizações agora.";
+  updateScreenMessage(error.message||"Não foi possível verificar atualizações agora.");
+ }
+}
+async function openAppUpdateScreen(){
+ const settings=document.getElementById("settingsScreen");if(settings)settings.style.display="none";
+ const screen=document.getElementById("appUpdateScreen");if(screen)screen.style.display="block";
+ document.body.style.overflow="hidden";
+ ["updatePrimaryButton","updateInstallButton"].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=true;});
+ const area=document.getElementById("updateProgressArea");if(area)area.hidden=true;
+ updateScreenMessage("Verificando se existe uma nova versão...");
+ await checkAppUpdate();
+}
+function closeAppUpdateScreen(){
+ if(nativeUpdatePollTimer){clearInterval(nativeUpdatePollTimer);nativeUpdatePollTimer=null;}
+ const screen=document.getElementById("appUpdateScreen");if(screen)screen.style.display="none";
+ document.body.style.overflow="";
+ showSettingsFromMenu();
+}
+function startAppUpdateFlow(){
+ if(!latestAppDownloadUrl){updateScreenMessage("Link do instalador indisponível. Tente novamente.");checkAppUpdate();return;}
+ if(!window.AndroidDB||typeof window.AndroidDB.startUpdateDownload!=="function"){window.open(latestAppDownloadUrl,"_blank","noopener");return;}
+ if(!window.AndroidDB.startUpdateDownload(latestAppDownloadUrl)){updateScreenMessage("Não foi possível iniciar o download.");return;}
+ const primary=document.getElementById("updatePrimaryButton");if(primary)primary.hidden=true;
+ const area=document.getElementById("updateProgressArea");if(area)area.hidden=false;
+ updateScreenMessage("Download iniciado. Acompanhe o progresso nesta tela.");
+ if(nativeUpdatePollTimer)clearInterval(nativeUpdatePollTimer);
+ nativeUpdatePollTimer=setInterval(pollNativeAppUpdate,700);pollNativeAppUpdate();
+}
+function pollNativeAppUpdate(){
+ if(!window.AndroidDB||typeof window.AndroidDB.getUpdateDownloadStatus!=="function")return;
+ try{
+  const info=JSON.parse(window.AndroidDB.getUpdateDownloadStatus()||"{}");
+  const bar=document.getElementById("updateProgressBar"),pctEl=document.getElementById("updateProgressPercent");
+  const label=document.getElementById("updateProgressLabel"),install=document.getElementById("updateInstallButton");
+  const pct=Math.max(0,Math.min(100,Number(info.percent)||0));
+  if(bar)bar.style.width=pct+"%";if(pctEl)pctEl.textContent=pct+"%";
+  if(info.status==="successful"){
+   if(label)label.textContent="Download concluído";updateScreenMessage("Atualização baixada. Inicie a instalação.");
+   if(install)install.hidden=false;if(nativeUpdatePollTimer){clearInterval(nativeUpdatePollTimer);nativeUpdatePollTimer=null;}
+  }else if(info.status==="failed"){
+   if(label)label.textContent="Falha no download";updateScreenMessage("O download falhou. Tente novamente.");
+   const primary=document.getElementById("updatePrimaryButton");if(primary){primary.hidden=false;primary.textContent="Tentar novamente";}
+   if(nativeUpdatePollTimer){clearInterval(nativeUpdatePollTimer);nativeUpdatePollTimer=null;}
+  }else{
+   if(label)label.textContent=info.status==="paused"?"Download pausado":"Baixando atualização";
+   updateScreenMessage(info.total>0?"Baixando atualização: "+pct+"%.":"Conectando ao servidor para baixar...");
+  }
+ }catch(e){console.warn("Falha ao consultar download",e);}
+}
+function installDownloadedAppUpdate(){
+ if(!window.AndroidDB||typeof window.AndroidDB.installDownloadedUpdate!=="function"){updateScreenMessage("Instalação interna disponível somente no Android.");return;}
+ const result=window.AndroidDB.installDownloadedUpdate();
+ if(result==="permission_required")updateScreenMessage("Autorize a instalação de aplicativos desta fonte nas configurações do Android e depois toque novamente em Instalar atualização.");
+ else if(result==="started")updateScreenMessage("O Android abriu a confirmação de instalação. Confirme para concluir.");
+ else updateScreenMessage("Não foi possível abrir o instalador. Tente baixar novamente.");
+}
+function handleUpdateAppResume(){
+ if(!window.AndroidDB||typeof window.AndroidDB.getAppVersionName!=="function")return;
+ const installed=window.AndroidDB.getAppVersionName();
+ if(latestAppVersion&&compareAppVersions(installed,latestAppVersion)>=0){
+  updateScreenMessage("Atualização concluída. Versão "+installed+" instalada.");
+  const button=document.getElementById("updateInstallButton");if(button)button.hidden=true;
+  const screen=document.getElementById("appUpdateScreen");
+  if(screen&&screen.style.display!=="none")setTimeout(closeAppUpdateScreen,1200);
+ }
+}
+function downloadLatestAppUpdate(){
+ if(window.AndroidDB&&typeof window.AndroidDB.startUpdateDownload==="function"){openAppUpdateScreen();return;}
+ if(!latestAppDownloadUrl){checkAppUpdate();return;}
+ window.open(latestAppDownloadUrl,"_blank","noopener");
 }
 
 let RODADA_ATUAL = null;
@@ -8318,6 +8351,18 @@ document.addEventListener(
     }
 })();</script>
 
+<div id="appUpdateScreen" style="display:none;position:fixed;inset:0;z-index:9500;overflow-y:auto;background:#f4f6f8;color:#14243a;padding:22px 18px 40px;">
+<div style="max-width:520px;margin:0 auto;">
+<button type="button" onclick="closeAppUpdateScreen()" style="border:0;background:#254aa5;color:#fff;border-radius:10px;padding:10px 15px;font-size:20px;">←</button>
+<div style="text-align:center;padding:34px 10px 24px;"><div style="width:76px;height:76px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:#e8eefc;color:#254aa5;font-size:36px;">↻</div><div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#254aa5;">BRASILEIRÃO DA DEPRESSÃO</div><h1 style="font:700 27px Georgia,serif;margin:10px 0;">Atualização do aplicativo</h1><p id="updateScreenStatus" role="status" aria-live="polite" style="color:#667085;font-size:14px;line-height:1.55;">Verificando se existe uma nova versão...</p></div>
+<article style="background:#fff;border:1px solid #e2e7ef;border-radius:18px;padding:20px;box-shadow:0 8px 26px rgba(20,36,58,.07);">
+<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;"><span style="color:#667085;font-size:13px;">Versão instalada</span><strong id="updateInstalledVersion">—</strong></div>
+<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:20px;"><span style="color:#667085;font-size:13px;">Nova versão</span><strong id="updateLatestVersion">Verificando...</strong></div>
+<div id="updateProgressArea" hidden><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;"><strong id="updateProgressLabel">Baixando atualização</strong><strong id="updateProgressPercent">0%</strong></div><div style="height:10px;border-radius:20px;background:#e8edf5;overflow:hidden;"><div id="updateProgressBar" style="height:100%;width:0%;background:#254aa5;border-radius:20px;transition:width .2s;"></div></div></div>
+<button id="updatePrimaryButton" type="button" onclick="startAppUpdateFlow()" hidden style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:11px;background:#254aa5;color:#fff;font-size:15px;font-weight:700;">Baixar atualização</button>
+<button id="updateInstallButton" type="button" onclick="installDownloadedAppUpdate()" hidden style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:11px;background:#254aa5;color:#fff;font-size:15px;font-weight:700;">Instalar atualização</button>
+<p style="font-size:11px;line-height:1.5;color:#7b8796;text-align:center;margin:16px 0 0;">A instalação é concluída pelo Android e exige sua confirmação.</p>
+</article></div></div>
 </body>
 
 </html>
