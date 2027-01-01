@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build and publish Android APK
 
 on:
   push:
@@ -13,11 +13,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Compile debug APK
+    name: Build and publish Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,3 +44,14 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
+          TAG="android-v${VERSION}"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Brasileirão da Depressão ${VERSION}" --notes "Instalador Android da versão ${VERSION}." --latest
+          gh release upload "$TAG" "$APK#brasileirao-da-depressao.apk" --clobber
+          gh release edit "$TAG" --latest

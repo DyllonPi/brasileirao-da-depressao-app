@@ -2279,6 +2279,15 @@ CONFIGURACOES
             </div>
         </article>
 
+        <article id="appVersionCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
+            <h2 style="font-size:17px;margin:0 0 8px;">Versão do aplicativo</h2>
+            <p id="appInstalledVersion" style="font-size:13px;font-weight:600;margin:0 0 8px;">Verificando instalação...</p>
+            <p id="appVersionStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Consultando a versão mais recente...</p>
+            <button id="appUpdateButton" type="button" onclick="downloadLatestAppUpdate()" hidden style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
+                Baixar aplicativo Android
+            </button>
+        </article>
+
         <article id="webNotificationCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
     <h2 style="font-size:17px;margin:0 0 8px;">Notificações</h2>
     <p id="webNotificationStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">
@@ -2680,6 +2689,8 @@ async function showSettingsFromMenu(){
             block:"start"
         });
     }
+
+    checkAppUpdate();
 
     const nameElement = document.getElementById("settingsName");
     const emailElement = document.getElementById("settingsEmail");
@@ -3520,6 +3531,97 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
+const APP_VERSION = "1.1.0";
+const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
+let latestAppDownloadUrl = null;
+
+function compareAppVersions(a, b) {
+    const pa = String(a || "0").split(".").map(Number);
+    const pb = String(b || "0").split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+    }
+    return 0;
+}
+
+async function checkAppUpdate() {
+    const status = document.getElementById("appVersionStatus");
+    const installed = document.getElementById("appInstalledVersion");
+    const button = document.getElementById("appUpdateButton");
+    if (!status || !installed || !button) return;
+
+    const isAndroidApp = !!(window.AndroidDB &&
+        typeof window.AndroidDB.getAppVersionName === "function");
+    let currentVersion = APP_VERSION;
+
+    if (isAndroidApp) {
+        try { currentVersion = window.AndroidDB.getAppVersionName() || APP_VERSION; }
+        catch (error) { console.warn("Não foi possível ler a versão instalada.", error); }
+    }
+
+    installed.textContent = (isAndroidApp ? "Versão instalada: " : "Versão do site: ") + currentVersion;
+    status.textContent = "Consultando a versão mais recente...";
+    button.hidden = true;
+    latestAppDownloadUrl = null;
+
+    try {
+        const response = await fetch(APP_RELEASES_API, {
+            headers: { "Accept": "application/vnd.github+json" },
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Consulta de versão indisponível (" + response.status + ").");
+
+        const release = await response.json();
+        const match = String(release.tag_name || "").match(/^android-v(.+)$/);
+        if (!match) throw new Error("A versão publicada não foi identificada.");
+
+        const latestVersion = match[1];
+        const apk = (release.assets || []).find(asset =>
+            asset.name === "brasileirao-da-depressao.apk"
+        );
+        if (!apk || !apk.browser_download_url) {
+            throw new Error("O instalador ainda não está disponível.");
+        }
+
+        latestAppDownloadUrl = apk.browser_download_url;
+        const comparison = compareAppVersions(currentVersion, latestVersion);
+
+        if (comparison < 0) {
+            status.textContent = "Nova versão disponível: " + latestVersion + ". Atualize para continuar usando a versão mais recente.";
+            button.textContent = isAndroidApp ? "Instalar versão atualizada" : "Baixar aplicativo atualizado";
+            button.hidden = false;
+        } else if (isAndroidApp) {
+            status.textContent = "Seu aplicativo está atualizado.";
+        } else {
+            status.textContent = "O site está atualizado. Você também pode instalar o aplicativo Android neste dispositivo.";
+            button.textContent = "Baixar aplicativo Android";
+            button.hidden = false;
+        }
+    } catch (error) {
+        console.warn("Falha ao verificar atualização:", error);
+        status.textContent = error.message || "Não foi possível verificar atualizações agora.";
+    }
+}
+
+function downloadLatestAppUpdate() {
+    if (!latestAppDownloadUrl) {
+        checkAppUpdate();
+        return;
+    }
+
+    if (window.AndroidDB &&
+        typeof window.AndroidDB.openExternalDownloadUrl === "function") {
+        const opened = window.AndroidDB.openExternalDownloadUrl(latestAppDownloadUrl);
+        if (!opened) {
+            document.getElementById("appVersionStatus").textContent =
+                "Não foi possível abrir o instalador. Acesse o site pelo navegador para baixar o APK.";
+        }
+        return;
+    }
+
+    window.open(latestAppDownloadUrl, "_blank", "noopener");
+}
 
 let RODADA_ATUAL = null;
 
