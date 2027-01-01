@@ -7599,6 +7599,15 @@ function isPwaInstalled() {
 function updatePwaInstallUi() {
     const status = document.getElementById("pwaInstallStatus");
     const button = document.getElementById("pwaInstallButton");
+    const versionLabel = document.getElementById("appInstalledVersion");
+    const isNativeAndroid = !!(window.AndroidDB &&
+        typeof window.AndroidDB.getAppVersionName === "function");
+
+    if (versionLabel && !isNativeAndroid) {
+        versionLabel.textContent = isPwaInstalled()
+            ? "PWA instalada · versão " + APP_VERSION
+            : "Versão web · " + APP_VERSION + " (não instalada como aplicativo)";
+    }
     if (!status || !button) return;
 
     if (isPwaInstalled()) {
@@ -7665,6 +7674,13 @@ window.addEventListener("appinstalled", () => {
 window.addEventListener("pageshow", updatePwaInstallUi);
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
+    const hadPreviousController = !!navigator.serviceWorker.controller;
+    if (hadPreviousController) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+            window.location.reload();
+        }, { once: true });
+    }
+
     window.addEventListener("load", async () => {
         try {
             pwaServiceWorkerRegistration = await navigator.serviceWorker.register(
