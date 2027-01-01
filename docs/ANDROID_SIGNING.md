@@ -41,7 +41,7 @@ Nunca coloque esses valores no código, em Issues, em logs ou nesta conversa.
 
 ## 4. Validar
 
-Execute manualmente o workflow **Build and publish Android APK** com `publish_release=false). O workflow deve compilar o APK Release, validar a assinatura e armazenar o APK como artifact por 14 dias. Não marque a nova versão como latest até resolver a migração da instalação 1.1.1.
+Execute manualmente o workflow **Build and publish Android APK** com `publish_release=false`. O workflow deve compilar o APK Release, validar a assinatura e armazenar o APK como artifact por 14 dias. Não marque a nova versão como latest até resolver a migração da instalação 1.1.1.
 
 ## 5. Regra permanente
 
