@@ -174,6 +174,17 @@ public class MainActivity extends Activity {
         }
     }
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (pageLoaded && view != null) {
+            view.postDelayed(() -> view.evaluateJavascript(
+                    "if (typeof window.refreshCurrentScreen === 'function') { window.refreshCurrentScreen('native-resume'); }",
+                    null
+            ), 300);
+        }
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
 
