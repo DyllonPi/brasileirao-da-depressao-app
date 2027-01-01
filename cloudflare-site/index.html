@@ -3600,7 +3600,7 @@ async function checkAppUpdate() {
         ) || assets.find(asset =>
             asset.name === "app-debug.apk"
         ) || assets.find(asset =>
-            /\\.apk$/i.test(asset.name || "")
+            /\.apk$/i.test(asset.name || "")
         );
         if (!apk || !apk.browser_download_url) {
             throw new Error("O instalador ainda não está disponível.");
