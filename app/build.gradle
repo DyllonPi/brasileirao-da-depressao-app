@@ -4,6 +4,18 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        release {
+            def keyPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (keyPath != null && !keyPath.isEmpty()) {
+                storeFile file(keyPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     namespace 'br.com.palpiteiro.app'
     compileSdk 35
 
@@ -13,6 +25,15 @@ android {
         targetSdk 34
         versionCode 4
         versionName '1.1.2'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_PATH') != null) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 
     compileOptions {
