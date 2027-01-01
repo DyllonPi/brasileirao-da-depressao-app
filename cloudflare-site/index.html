@@ -2785,6 +2785,10 @@ async function showReceiptsScreen(){
                 "user_id",
                 currentUser.id
             )
+            .eq(
+                "temporada",
+                TEMPORADA_ATUAL
+            )
             .not(
                 "enviado_em",
                 "is",
@@ -3016,6 +3020,10 @@ async function showReceiptDetail(rodada){
                 .eq(
                     "user_id",
                     currentUser.id
+                )
+                .eq(
+                    "temporada",
+                    TEMPORADA_ATUAL
                 )
                 .eq(
                     "rodada",
@@ -6317,8 +6325,9 @@ async function loadUserPredictions(){
             error
         } =
             await supabaseClient.rpc(
-                "carregar_palpites_rodada",
+                "carregar_palpites_rodada_v2",
                 {
+                    p_temporada: TEMPORADA_ATUAL,
                     p_rodada:
                         RODADA_ATUAL
                 }
@@ -6638,8 +6647,9 @@ async function savePrediction(index){
             error
         } =
             await supabaseClient.rpc(
-                "salvar_palpite",
+                "salvar_palpite_v2",
                 {
+                    p_temporada: TEMPORADA_ATUAL,
                     p_rodada:
                         RODADA_ATUAL,
 
@@ -7016,8 +7026,9 @@ async function confirmSendPredictions(){
             error
         } =
             await supabaseClient.rpc(
-                "enviar_palpites",
+                "enviar_palpites_v2",
                 {
+                    p_temporada: TEMPORADA_ATUAL,
                     p_rodada:
                         RODADA_ATUAL
                 }
@@ -7336,7 +7347,7 @@ async function loadRanking(){
 
     try {
         const { data, error } =
-            await supabaseClient.rpc("carregar_ranking");
+            await supabaseClient.rpc("carregar_ranking_temporada", { p_temporada: TEMPORADA_ATUAL });
 
         if (error) throw error;
 
