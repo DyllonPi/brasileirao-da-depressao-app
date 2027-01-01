@@ -2498,6 +2498,10 @@ async function loadUserPredictions(){
                     currentUser.id
                 )
                 .eq(
+                    "temporada",
+                    TEMPORADA_ATUAL
+                )
+                .eq(
                     "rodada",
                     currentRound
                 );
@@ -2746,6 +2750,9 @@ async function savePrediction(index){
                         user_id:
                             currentUser.id,
 
+                        temporada:
+                            TEMPORADA_ATUAL,
+
                         rodada:
                             currentRound,
 
@@ -2771,7 +2778,7 @@ async function savePrediction(index){
                     {
 
                         onConflict:
-                            "user_id,rodada,mandante,visitante"
+                            "temporada,user_id,rodada,mandante,visitante"
 
                     }
                 );
@@ -2944,6 +2951,10 @@ async function loadStatistics(){
                     "user_id",
                     currentUser.id
                 )
+                .eq(
+                    "temporada",
+                    TEMPORADA_ATUAL
+                )
                 .order(
                     "rodada",
                     {
@@ -2980,6 +2991,10 @@ async function loadStatistics(){
                 .eq(
                     "user_id",
                     currentUser.id
+                )
+                .eq(
+                    "temporada",
+                    TEMPORADA_ATUAL
                 );
 
 
