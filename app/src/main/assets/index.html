@@ -2810,9 +2810,11 @@ async function selecionarRodadaEmAndamento(){
     try{
         const {data, error} = await supabaseClient
             .from("calendario_brasileirao")
-            .select("rodada,status,data_prevista,hora_prevista,resultado_mandante,resultado_visitante")
+            .select("ref_cbf,rodada,status,data_prevista,hora_prevista,resultado_mandante,resultado_visitante")
             .eq("temporada", TEMPORADA_ATUAL)
-            .order("data_prevista", {ascending:true, nullsFirst:false});
+            .order("data_prevista", {ascending:true, nullsFirst:false})
+            .order("rodada", {ascending:true})
+            .order("ref_cbf", {ascending:true});
 
         if(error) throw error;
 
