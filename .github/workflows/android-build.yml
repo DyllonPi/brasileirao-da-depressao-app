@@ -20,7 +20,7 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
     env:
-      HAS_SIGNING_KEY: ${{ env.HAS_SIGNING_KEY == 'true' }}
+      HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           gradle-version: '8.13'
 
       - name: Prepare persistent signing key
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -45,7 +45,7 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/brasileirao-release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -57,7 +57,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Upload signed APK artifact
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: brasileirao-da-depressao-release-apk
@@ -66,7 +66,7 @@ jobs:
           retention-days: 14
 
       - name: Upload debug APK for validation
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+        if: ${{ env.HAS_SIGNING_KEY != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: brasileirao-da-depressao-debug-validation-only
@@ -75,7 +75,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed APK to GitHub Releases
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
