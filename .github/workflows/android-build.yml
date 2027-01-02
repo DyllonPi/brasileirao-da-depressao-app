@@ -1,3 +1,4 @@
+# Teste de validação da chave permanente após cadastro dos secrets (sem publicar release)
 name: Build and publish Android APK
 
 on:
