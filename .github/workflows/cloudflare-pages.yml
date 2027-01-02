@@ -29,6 +29,8 @@ jobs:
           ABOUT_VERSION=$(sed -n 's/.*id="aboutAppVersion">\\([^<]*\\)<.*/\\1/p' cloudflare-site/index.html | head -n 1)
           test -n "$APK_VERSION" && test "$APK_VERSION" = "$SITE_VERSION" && test "$APK_VERSION" = "$ABOUT_VERSION" || { echo "::error::Versões divergentes: APK=$APK_VERSION, site=$SITE_VERSION, sobre=$ABOUT_VERSION"; exit 1; }
           echo "Versão sincronizada: $APK_VERSION"
+          cmp -s cloudflare-site/index.html app/src/main/assets/index.html || { echo "::error::O HTML do site e o HTML empacotado no APK estão diferentes."; exit 1; }
+          echo "Conteúdo web sincronizado entre site e APK."
 
       - name: Publicar no Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
