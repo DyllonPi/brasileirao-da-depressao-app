@@ -8855,16 +8855,25 @@ async function createEvent(e){
  if(error){msg.textContent='Não foi possível criar: '+error.message;return;}
  const criteriaRows=selected.map(c=>Object.assign({evento_id:data.id},c));
  const {error:ce}=await supabaseClient.from('eventos_criterios').insert(criteriaRows);
- if(ce){msg.textContent='Evento criado, mas houve erro ao salvar critérios: '+ce.message;return;}
+ if(ce){await supabaseClient.from('eventos_pontos').update({status:'cancelado'}).eq('id',data.id);msg.textContent='Não foi possível salvar os critérios; o evento foi cancelado automaticamente: '+ce.message;return;}
  msg.textContent='Evento criado como programado. Abra a participação quando desejar.';
  $('evCreateForm').reset();
  await loadEvents();
 }
 async function openEvent(id){
+ const event=allEvents.find(x=>x.id===id);
+ if(event&&new Date(event.inicio_em)<=new Date()){alert('O horário de início já chegou. Não é possível abrir palpites para esta partida.');return;}
  const {error}=await supabaseClient.from('eventos_pontos').update({status:'aberto',atualizado_em:new Date().toISOString()}).eq('id',id);
  if(error){alert('Não foi possível abrir o evento: '+error.message);return;}
  await loadEvents();
 }
+async function cancelEvent(id){
+ if(!confirm('Cancelar este evento? Os palpites não receberão pontos.'))return;
+ const {error}=await supabaseClient.from('eventos_pontos').update({status:'cancelado',atualizado_em:new Date().toISOString()}).eq('id',id);
+ if(error){alert('Não foi possível cancelar: '+error.message);return;}
+ await loadEvents();
+}
+window.cancelRelampagoEvent=cancelEvent;
 async function submitPick(id){
  const cs=criteriaByEvent[id]||[],data=collectFields(cs,'pick_'+id);
  const required=cs.filter(c=>c.ativo);
@@ -8891,7 +8900,7 @@ async function loadRoleManagement(){
  if(error){host.textContent='Não foi possível carregar a hierarquia.';return;}
  host.innerHTML=(p||[]).map(x=>{
   const current=x.cargo||'participante';
-  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.user_id+'" style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.user_id+'\')">Salvar</button></span></div>';
+  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.user_id+'" '+(current==='diretor_tecnologia'?'disabled':'')+' style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.user_id+'\')">Salvar</button></span></div>';
  }).join('');
 }
 window.saveRelampagoRole=async function(id){
@@ -8942,6 +8951,7 @@ async function loadEvents(){
   const when=new Date(e.inicio_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   html+='<article class="ev-card"><div class="ev-row" style="justify-content:space-between"><span class="ev-status '+esc(e.status)+'">'+status+'</span><span class="ev-muted">'+esc(e.competicao)+' · '+esc(when)+'</span></div><h3 class="ev-title">'+esc(e.titulo)+'</h3><p><strong>'+esc(e.mandante)+' x '+esc(e.visitante)+'</strong></p><p class="ev-muted">'+esc(e.descricao||'')+'</p><p class="ev-muted">Critérios: '+cs.filter(c=>c.ativo).map(c=>esc(c.nome)+' ('+c.pontos+' pts)').join(' · ')+'</p>';
   if(e.status==='programado'&&isAdmin())html+=button('Abrir participação',"openRelampagoEvent('"+e.id+"')");
+  if(['programado','aberto'].includes(e.status)&&isAdmin())html+=button('Cancelar evento',"cancelRelampagoEvent('"+e.id+"')",true);
   const canPick=e.status==='aberto'&&Date.now()<new Date(e.inicio_em).getTime();
   if(canPick){
    html+='<div class="ev-section">'+(pick?'Editar seu palpite':'Enviar seu palpite')+'</div><div class="ev-grid">'+criteriaFields(cs,'pick_'+e.id,pick?pick.dados:null)+'</div>'+button(pick?'Atualizar palpite':'Participar do evento',"submitRelampagoPick('"+e.id+"')");
