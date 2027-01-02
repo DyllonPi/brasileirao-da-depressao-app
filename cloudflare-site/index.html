@@ -854,8 +854,11 @@ body.side-menu-open #menuOverlay{
     line-height:1.15;
 }
 
-.side-menu-title span{
-    font-size:27px;
+.side-menu-title img{
+    width:38px;
+    height:38px;
+    object-fit:contain;
+    flex:0 0 38px;
 }
 
 .side-menu-close{
@@ -1356,7 +1359,9 @@ MENU LATERAL
     <div class="side-menu-header">
 
         <div class="side-menu-title">
-            <span>⚽</span>
+            <img
+                src="images/logo-azul-removebg-preview.png"
+                alt="Ícone oficial do Brasileirão da Depressão">
             <strong>Brasileirão<br>da Depressão</strong>
         </div>
 
@@ -8205,10 +8210,13 @@ function startCountdown(){
 
     if(!countdownDeadline){
 
-        document.getElementById(
-            "clock"
-        ).textContent =
-            "00d 00:00:00";
+        const clock = document.getElementById("clock");
+
+        if(clock){
+            clock.textContent = "AGUARDANDO DATA E HORÁRIO DOS JOGOS";
+            clock.style.fontSize = "13px";
+            clock.style.lineHeight = "1.4";
+        }
 
         return;
 
@@ -8284,6 +8292,8 @@ function startCountdown(){
 
         if(clock){
 
+            clock.style.fontSize = "22px";
+            clock.style.lineHeight = "";
             clock.textContent =
                 String(days).padStart(2,"0") +
                 "d " +
