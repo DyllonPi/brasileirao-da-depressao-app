@@ -8887,15 +8887,11 @@ async function finishEvent(id){
 
 async function loadRoleManagement(){
  const host=$('evRoleRows');if(!host||!isDirector())return;
- const [p,r]=await Promise.all([
-  supabaseClient.from('profiles').select('id,nome_completo').order('nome_completo'),
-  supabaseClient.from('user_roles').select('user_id,role')
- ]);
- if(p.error||r.error){host.textContent='Não foi possível carregar a hierarquia.';return;}
- const roles={};(r.data||[]).forEach(x=>roles[x.user_id]=x.role);
- host.innerHTML=(p.data||[]).map(x=>{
-  const current=roles[x.id]||'participante';
-  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome_completo||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.id+'" style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.id+'\')">Salvar</button></span></div>';
+ const {data:p,error}=await supabaseClient.rpc('listar_usuarios_gerenciar_eventos');
+ if(error){host.textContent='Não foi possível carregar a hierarquia.';return;}
+ host.innerHTML=(p||[]).map(x=>{
+  const current=x.cargo||'participante';
+  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.id+'" style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.id+'\')">Salvar</button></span></div>';
  }).join('');
 }
 window.saveRelampagoRole=async function(id){
@@ -8923,13 +8919,13 @@ async function loadEvents(){
    supabaseClient.from('eventos_resultados').select('*').in('evento_id',ids),
    supabaseClient.from('eventos_pontos_lancamentos').select('*').eq('user_id',currentUser.id).in('evento_id',ids),
    supabaseClient.from('eventos_pontos_lancamentos').select('evento_id,user_id,pontos').in('evento_id',ids),
-   supabaseClient.from('profiles').select('id,nome_completo')
+   supabaseClient.rpc('listar_participantes_eventos')
   ]);
   (cr.data||[]).forEach(c=>(criteriaByEvent[c.evento_id]||(criteriaByEvent[c.evento_id]=[])).push(c));
   (pk.data||[]).forEach(p=>myPicks[p.evento_id]=p);
   (rs.data||[]).forEach(r=>eventResults[r.evento_id]=r);
   (pt.data||[]).forEach(p=>eventPoints[p.evento_id]=p);
-  (profiles.data||[]).forEach(p=>profileNames[p.id]=p.nome_completo||'Participante');
+  (profiles.data||[]).forEach(p=>profileNames[p.user_id]=p.nome||'Participante');
   (allPts.data||[]).forEach(p=>(eventRanks[p.evento_id]||(eventRanks[p.evento_id]=[])).push(p));
  }
  const card=$('eventsHomeCard');
