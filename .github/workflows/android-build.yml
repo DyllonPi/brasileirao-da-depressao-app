@@ -1,3 +1,4 @@
+# Disparo automático de validação: alterações neste workflow em main iniciam uma compilação sem publicar Release.
 # Teste de validação da chave permanente após cadastro dos secrets (sem publicar release)
 name: Build and publish Android APK
 
