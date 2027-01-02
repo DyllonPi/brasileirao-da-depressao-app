@@ -43,9 +43,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK_VERSION=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle | head -n 1)
-          SITE_VERSION=$(sed -n 's/.*const APP_VERSION = "\\([^"]*\\)".*/\\1/p' cloudflare-site/index.html | head -n 1)
-          ABOUT_VERSION=$(sed -n 's/.*id="aboutAppVersion">\\([^<]*\\)<.*/\\1/p' cloudflare-site/index.html | head -n 1)
+          APK_VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\\1/p" app/build.gradle | head -n 1)
+          SITE_VERSION=$(sed -n 's/.*const APP_VERSION = "\([^"]*\)".*/\\1/p' cloudflare-site/index.html | head -n 1)
+          ABOUT_VERSION=$(sed -n 's/.*id="aboutAppVersion">\([^<]*\)<.*/\\1/p' cloudflare-site/index.html | head -n 1)
           test -n "$APK_VERSION" && test "$APK_VERSION" = "$SITE_VERSION" && test "$APK_VERSION" = "$ABOUT_VERSION" || { echo "::error::Versões divergentes: APK=$APK_VERSION, site=$SITE_VERSION, sobre=$ABOUT_VERSION"; exit 1; }
           cmp -s cloudflare-site/index.html app/src/main/assets/index.html || { echo "::error::O HTML do site e o HTML empacotado no APK estão diferentes."; exit 1; }
           echo "Site e APK sincronizados na versão $APK_VERSION."
@@ -121,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle | head -n 1)
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\\1/p" app/build.gradle | head -n 1)
           TAG="android-v${VERSION}"
           APK="app/build/outputs/apk/release/app-release.apk"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Brasileirão da Depressão ${VERSION}" --notes "Instalador Android assinado da versão ${VERSION}."
