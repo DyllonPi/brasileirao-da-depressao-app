@@ -1886,25 +1886,25 @@ ESCOLHA O TIME DO CORAÇÃO
                 Escolha seu time do coração
             </option>
 
-            <option value="Atlético-MG">Atlético-MG</option>
             <option value="Athletico-PR">Athletico-PR</option>
+            <option value="Atlético-MG">Atlético-MG</option>
             <option value="Bahia">Bahia</option>
-            <option value="Botafogo">Botafogo</option>
-            <option value="Red Bull Bragantino">Red Bull Bragantino</option>
-            <option value="Chapecoense">Chapecoense</option>
             <option value="Corinthians">Corinthians</option>
             <option value="Coritiba">Coritiba</option>
             <option value="Cruzeiro">Cruzeiro</option>
             <option value="Flamengo">Flamengo</option>
             <option value="Fluminense">Fluminense</option>
+            <option value="Fortaleza">Fortaleza</option>
             <option value="Grêmio">Grêmio</option>
-            <option value="Internacional">Internacional</option>
+            <option value="Juventude">Juventude</option>
             <option value="Mirassol">Mirassol</option>
+            <option value="Novorizontino">Novorizontino</option>
             <option value="Palmeiras">Palmeiras</option>
-            <option value="Remo">Remo</option>
+            <option value="Red Bull Bragantino">Red Bull Bragantino</option>
             <option value="Santos">Santos</option>
             <option value="São Paulo">São Paulo</option>
             <option value="Vasco">Vasco</option>
+            <option value="Vila Nova">Vila Nova</option>
             <option value="Vitória">Vitória</option>
 
         </select>
@@ -2416,6 +2416,40 @@ CONFIGURACOES
             </div>
         </article>
 
+        <article id="changeClubCard" hidden style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
+            <h2 style="font-size:17px;margin:0 0 8px;">Atualizar time do coração</h2>
+            <p id="changeClubDescription" style="font-size:13px;color:#667085;line-height:1.5;margin:0 0 14px;">
+                Seu time não está entre os 20 clubes da temporada atual. Você pode escolher um novo time uma vez por temporada.
+            </p>
+            <select id="changeClubSelect" class="login-input" style="margin-bottom:12px;">
+                <option value="">Escolha um dos 20 clubes</option>
+            <option value="Athletico-PR">Athletico-PR</option>
+            <option value="Atlético-MG">Atlético-MG</option>
+            <option value="Bahia">Bahia</option>
+            <option value="Corinthians">Corinthians</option>
+            <option value="Coritiba">Coritiba</option>
+            <option value="Cruzeiro">Cruzeiro</option>
+            <option value="Flamengo">Flamengo</option>
+            <option value="Fluminense">Fluminense</option>
+            <option value="Fortaleza">Fortaleza</option>
+            <option value="Grêmio">Grêmio</option>
+            <option value="Juventude">Juventude</option>
+            <option value="Mirassol">Mirassol</option>
+            <option value="Novorizontino">Novorizontino</option>
+            <option value="Palmeiras">Palmeiras</option>
+            <option value="Red Bull Bragantino">Red Bull Bragantino</option>
+            <option value="Santos">Santos</option>
+            <option value="São Paulo">São Paulo</option>
+            <option value="Vasco">Vasco</option>
+            <option value="Vila Nova">Vila Nova</option>
+            <option value="Vitória">Vitória</option>
+            </select>
+            <button id="changeClubButton" type="button" onclick="saveSeasonClubChange()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
+                Atualizar time
+            </button>
+            <p id="changeClubStatus" role="status" aria-live="polite" style="font-size:12px;line-height:1.5;color:#667085;margin:12px 0 0;"></p>
+        </article>
+
         <article id="appVersionCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
             <h2 style="font-size:17px;margin:0 0 8px;">Versão do aplicativo</h2>
             <p id="appInstalledVersion" style="font-size:13px;font-weight:600;margin:0 0 8px;">Verificando instalação...</p>
@@ -2496,7 +2530,7 @@ CONFIGURACOES
             </p>
 
             <div style="font-size:12px;color:#667085;margin-bottom:14px;">
-                Versão: 1.1.2
+                Versão: <span id="aboutAppVersion">1.1.4</span>
             </div>
 
             <h3 style="font-size:15px;margin:0 0 8px;">Regras de pontuação</h3>
@@ -2792,6 +2826,7 @@ function showHomeFromMenu(){
     }
 
     refreshCurrentScreen("navigation");
+    checkAppUpdate();
 }
 
 function showRoundsFromMenu(){
@@ -3370,6 +3405,80 @@ function showReceiptsFromMenu(){
 }
 
 
+async function refreshClubChangeCard(){
+    const card=document.getElementById("changeClubCard");
+    const select=document.getElementById("changeClubSelect");
+    const button=document.getElementById("changeClubButton");
+    const description=document.getElementById("changeClubDescription");
+    const status=document.getElementById("changeClubStatus");
+    if(!card||!currentUser||!currentProfile||!currentProfile.clube){if(card)card.hidden=true;return;}
+    try{
+        const {data,error}=await supabaseClient
+            .from("calendario_brasileirao")
+            .select("mandante,visitante")
+            .eq("temporada",TEMPORADA_ATUAL);
+        if(error)throw error;
+        const clubes=new Set();
+        (data||[]).forEach(jogo=>{if(jogo.mandante)clubes.add(jogo.mandante);if(jogo.visitante)clubes.add(jogo.visitante);});
+        const clubeAtual=currentProfile.clube;
+        if(clubes.has(clubeAtual)){card.hidden=true;return;}
+        card.hidden=false;
+        const anoTroca=currentProfile.clube_alterado_em
+            ? Number(new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric"}).format(new Date(currentProfile.clube_alterado_em)))
+            : null;
+        const jaTrocou=anoTroca===TEMPORADA_ATUAL;
+        if(description){
+            description.textContent=jaTrocou
+                ? "Você já utilizou sua troca de time nesta temporada. Uma nova oportunidade poderá aparecer em uma temporada futura, caso seu time não esteja entre os 20 clubes."
+                : "Seu time atual ("+clubeAtual+") não está entre os 20 clubes da temporada "+TEMPORADA_ATUAL+". Você pode escolher um novo time uma única vez nesta temporada.";
+        }
+        if(select)select.disabled=jaTrocou;
+        if(button){button.disabled=jaTrocou;button.textContent=jaTrocou?"Troca já utilizada nesta temporada":"Atualizar time";}
+        if(status)status.textContent="";
+    }catch(error){
+        console.warn("Não foi possível verificar a elegibilidade para troca de time:",error);
+        card.hidden=true;
+    }
+}
+
+async function saveSeasonClubChange(){
+    const select=document.getElementById("changeClubSelect");
+    const button=document.getElementById("changeClubButton");
+    const status=document.getElementById("changeClubStatus");
+    if(!currentUser||!select||!select.value)return;
+    const novoClube=select.value;
+    if(button){button.disabled=true;button.textContent="SALVANDO...";}
+    if(status)status.textContent="";
+    try{
+        const {data,error}=await supabaseClient
+            .from("profiles")
+            .update({clube:novoClube,updated_at:new Date().toISOString()})
+            .eq("id",currentUser.id)
+            .select("*")
+            .maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Não foi possível confirmar a atualização do perfil.");
+        currentProfile=data;
+        const clubLabel=document.getElementById("settingsClub");
+        if(clubLabel)clubLabel.textContent=data.clube;
+        if(status)status.textContent="Time atualizado com sucesso para "+data.clube+".";
+        await refreshClubChangeCard();
+    }catch(error){
+        console.error("Erro ao atualizar time do coração:",error);
+        const message=String(error&&error.message||"");
+        if(status){
+            if(message.includes("já está entre os 20 clubes"))status.textContent="Seu time já está na lista dos 20 clubes desta temporada e não pode ser alterado.";
+            else if(message.includes("já utilizou sua troca"))status.textContent="Você já utilizou sua troca de time nesta temporada.";
+            else if(message.includes("novo time precisa estar"))status.textContent="Escolha um dos 20 clubes da temporada atual.";
+            else status.textContent="Não foi possível atualizar seu time. Tente novamente.";
+        }
+    }finally{
+        if(button&&!button.disabled){button.textContent="Atualizar time";}
+        if(button&&button.disabled===false)button.disabled=false;
+        if(button&&currentProfile&&currentProfile.clube===novoClube)button.disabled=true;
+    }
+}
+
 async function showSettingsFromMenu(){
 
     closeSideMenu();
@@ -3415,6 +3524,7 @@ async function showSettingsFromMenu(){
             ? currentProfile.clube
             : "Não informado";
 
+    await refreshClubChangeCard();
     await loadWebNotificationPreferences();
 }
 
@@ -4227,7 +4337,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.3";
+const APP_VERSION = "1.1.4";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -4254,6 +4364,7 @@ async function checkAppUpdate() {
  let current=APP_VERSION;
  if(native){try{current=window.AndroidDB.getAppVersionName()||APP_VERSION;}catch(e){console.warn(e);}}
  if(installed) installed.textContent=(native?"Versão instalada: ":"Versão do site: ")+current;
+ const about=document.getElementById("aboutAppVersion"); if(about) about.textContent=current;
  if(status) status.textContent="Consultando a versão mais recente...";
  if(button) button.hidden=true;
  latestAppDownloadUrl=null; latestAppVersion=null;
@@ -4272,6 +4383,8 @@ async function checkAppUpdate() {
   const iv=document.getElementById("updateInstalledVersion"); if(iv) iv.textContent=current;
   const lv=document.getElementById("updateLatestVersion"); if(lv) lv.textContent=latestAppVersion;
   if(newer){
+   const home=document.getElementById("homeScreen");
+   if(document.body.classList.contains("app-authenticated")&&home&&home.style.display!=="none")showAppUpdateNotice(latestAppVersion);
    if(status) status.textContent="Nova versão disponível: "+latestAppVersion+".";
    if(button){button.textContent=native?"Atualizar aplicativo":"Baixar aplicativo atualizado";button.hidden=false;}
    updateScreenMessage("Encontramos uma nova versão. Você já pode iniciar a atualização.");
@@ -5057,6 +5170,8 @@ async function finishAuthenticatedLogin(){
         await loadStatistics();
 
         await loadRanking();
+
+        await checkAppUpdate();
 
         return true;
 
@@ -8355,6 +8470,39 @@ document.addEventListener(
         );
     }
 })();</script>
+
+function showAppUpdateNotice(version){
+    const notice=document.getElementById("appUpdateNotice");
+    const text=document.getElementById("appUpdateNoticeText");
+    if(!notice||!version)return;
+    try{if(localStorage.getItem("bdp_update_notice_dismissed_"+version)==="1")return;}catch(_){}
+    if(text)text.textContent="A versão "+version+" do Brasileirão da Depressão está disponível. Acesse a tela de atualização para baixar e instalar.";
+    notice.dataset.version=version;
+    notice.style.display="flex";
+}
+function dismissAppUpdateNotice(){
+    const notice=document.getElementById("appUpdateNotice");
+    if(!notice)return;
+    const version=notice.dataset.version||latestAppVersion||"nova";
+    try{localStorage.setItem("bdp_update_notice_dismissed_"+version,"1");}catch(_){}
+    notice.style.display="none";
+}
+async function openUpdateFromHomeNotice(){
+    const notice=document.getElementById("appUpdateNotice");
+    if(notice)notice.style.display="none";
+    await showSettingsFromMenu();
+    await openAppUpdateScreen();
+}
+
+<div id="appUpdateNotice" role="dialog" aria-modal="true" aria-labelledby="appUpdateNoticeTitle" style="display:none;position:fixed;inset:0;z-index:9700;align-items:center;justify-content:center;padding:22px;background:rgba(4,15,30,.68);">
+    <article style="width:100%;max-width:390px;background:#fff;color:#17243a;border:2px solid #e2c300;border-radius:20px;padding:24px;box-shadow:0 18px 55px rgba(0,0,0,.3);text-align:center;">
+        <div style="width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#eaf0ff;color:#254aa5;font-size:30px;">↻</div>
+        <h2 id="appUpdateNoticeTitle" style="font:700 23px Georgia,serif;margin:0 0 10px;color:#0b2340;">Nova atualização disponível!</h2>
+        <p id="appUpdateNoticeText" style="font-size:14px;line-height:1.55;color:#667085;margin:0 0 20px;">Uma nova versão do Brasileirão da Depressão está pronta para ser instalada.</p>
+        <button type="button" onclick="openUpdateFromHomeNotice()" style="width:100%;padding:13px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">Ir para atualizar o aplicativo</button>
+        <button type="button" onclick="dismissAppUpdateNotice()" style="width:100%;padding:11px;margin-top:8px;border:0;background:transparent;color:#667085;font-size:13px;cursor:pointer;">Agora não</button>
+    </article>
+</div>
 
 <div id="appUpdateScreen" style="display:none;position:fixed;inset:0;z-index:9500;overflow-y:auto;background:#f4f6f8;color:#14243a;padding:22px 18px 40px;">
 <div style="max-width:520px;margin:0 auto;">
