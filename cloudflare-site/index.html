@@ -8832,9 +8832,15 @@ function collectFields(criterias,prefix){
 function criteriaEditor(){
  let h='<div class="ev-section">Critérios e pontuação</div><p class="ev-muted">Marque os critérios que valerão pontos e escolha a pontuação de cada um.</p>';
  defs.forEach(c=>{h+='<div class="ev-criteria"><label><input type="checkbox" id="evc_'+c.key+'" checked> '+esc(c.name)+'</label><input type="number" min="0" max="1000" id="evp_'+c.key+'" value="'+(c.key==='placar_exato'?5:c.key==='resultado'?3:2)+'" aria-label="Pontos para '+esc(c.name)+'"></div>';});
- h+='<div class="ev-field"><label>Outro critério (opcional)</label><input id="ev_custom_name" maxlength="50" placeholder="Ex.: finalizações no alvo"></div><div class="ev-field"><label>Pontos do outro critério</label><input id="ev_custom_points" type="number" min="0" max="1000" value="2"></div>';
+ h+='<div class="ev-section">Critérios adicionais</div><div id="evCustomCriteria"><div class="ev-grid ev-custom-row"><div class="ev-field"><label>Nome do critério</label><input class="ev-custom-name" maxlength="50" placeholder="Ex.: finalizações no alvo"></div><div class="ev-field"><label>Pontos</label><input class="ev-custom-points" type="number" min="0" max="1000" value="2"></div></div></div><button type="button" class="ev-btn secondary" onclick="addCustomRelampagoCriterion()">Adicionar outro critério</button>';
  return h;
 }
+window.addCustomRelampagoCriterion=function(){
+ const host=$('evCustomCriteria');if(!host)return;
+ const row=document.createElement('div');row.className='ev-grid ev-custom-row';
+ row.innerHTML='<div class="ev-field"><label>Nome do critério</label><input class="ev-custom-name" maxlength="50" placeholder="Ex.: finalizações no alvo"></div><div class="ev-field"><label>Pontos</label><input class="ev-custom-points" type="number" min="0" max="1000" value="2"></div>';
+ host.appendChild(row);
+};
 function adminForm(){
  if(!isAdmin())return '';
  return '<div class="ev-card"><h2 class="ev-title">Gerenciar eventos</h2><p class="ev-muted">Crie um evento e configure livremente os critérios que concederão pontos.</p><form id="evCreateForm"><div class="ev-field"><label>Nome do evento</label><input id="ev_title" required maxlength="90" placeholder="Ex.: Clássico da rodada"></div><div class="ev-field"><label>Competição</label><input id="ev_comp" required maxlength="90" placeholder="Ex.: Copa do Brasil"></div><div class="ev-grid"><div class="ev-field"><label>Mandante</label><input id="ev_home" required maxlength="70"></div><div class="ev-field"><label>Visitante</label><input id="ev_away" required maxlength="70"></div></div><div class="ev-field"><label>Data e horário de início</label><input id="ev_kickoff" type="datetime-local" required></div><div class="ev-field"><label>Descrição (opcional)</label><textarea id="ev_desc" rows="2" maxlength="400"></textarea></div>'+criteriaEditor()+'<button class="ev-btn" type="submit">Criar evento</button><p id="evCreateMsg" class="ev-message"></p></form></div>';
@@ -8844,8 +8850,16 @@ async function createEvent(e){
  const msg=$('evCreateMsg');msg.textContent='Salvando evento...';
  const uid=(window.currentUser||currentUser).id;
  const selected=defs.filter(c=>$('evc_'+c.key).checked).map(c=>({chave:c.key,nome:c.name,ativo:true,pontos:Number($('evp_'+c.key).value)||0,configuracao:{}}));
- const custom=$('ev_custom_name').value.trim();
- if(custom){const key='custom_'+custom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);selected.push({chave:key,nome:custom,ativo:true,pontos:Number($('ev_custom_points').value)||0,configuracao:{campo_palpite:key,campo_resultado:key,modo:'exato'}});}
+ const customKeys=new Set(selected.map(c=>c.chave));
+ document.querySelectorAll('#evCustomCriteria .ev-custom-row').forEach(row=>{
+  const custom=(row.querySelector('.ev-custom-name').value||'').trim();
+  if(!custom)return;
+  let base='custom_'+custom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,25);
+  if(base==='custom_')base='custom_criterio';
+  let key=base,n=2;while(customKeys.has(key)){key=base+'_'+n++;}
+  customKeys.add(key);
+  selected.push({chave:key,nome:custom,ativo:true,pontos:Number(row.querySelector('.ev-custom-points').value)||0,configuracao:{campo_palpite:key,campo_resultado:key,modo:'exato'}});
+ });
  if(!selected.length){msg.textContent='Selecione pelo menos um critério.';return;}
  const kickoff=new Date($('ev_kickoff').value);
  if(!Number.isFinite(kickoff.getTime())||kickoff<=new Date()){msg.textContent='Informe um horário futuro.';return;}
