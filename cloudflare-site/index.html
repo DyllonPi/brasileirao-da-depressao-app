@@ -905,9 +905,18 @@ body.side-menu-open #menuOverlay{
 }
 
 .menu-icon{
-    width:23px;
-    text-align:center;
-    font-size:20px;
+    width:32px;
+    height:32px;
+    flex:0 0 32px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.menu-icon img{
+    width:32px;
+    height:32px;
+    display:block;
+    object-fit:contain;
 }
 
 .side-menu-footer{
@@ -1382,7 +1391,7 @@ MENU LATERAL
             class="side-menu-item active"
             onclick="showHomeFromMenu()">
 
-            <span class="menu-icon">⌂</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_100224_Notebook.jpg" alt=""></span>
             <span>Tela inicial</span>
 
         </button>
@@ -1392,7 +1401,7 @@ MENU LATERAL
             id="navRounds"
             class="side-menu-item"
             onclick="showRoundsFromMenu()">
-            <span class="menu-icon">📅</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_100448_Notebook.jpg" alt=""></span>
             <span>Consultar rodadas</span>
         </button>
 
@@ -1401,7 +1410,7 @@ MENU LATERAL
             id="navTable"
             class="side-menu-item"
             onclick="showTableFromMenu()">
-            <span class="menu-icon">🏆</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_100640_Notebook.jpg" alt=""></span>
             <span>Tabela do Brasileirão</span>
         </button>
 
@@ -1411,7 +1420,7 @@ MENU LATERAL
             class="side-menu-item"
             onclick="showRankingFromMenu()">
 
-            <span class="menu-icon">🏆</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_100807_Notebook.jpg" alt=""></span>
             <span>Ranking</span>
 
         </button>
@@ -1422,7 +1431,7 @@ MENU LATERAL
             class="side-menu-item"
             onclick="showReceiptsFromMenu()">
 
-            <span class="menu-icon">▣</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_100848_Notebook.jpg" alt=""></span>
             <span>Comprovantes</span>
 
         </button>
@@ -1432,7 +1441,7 @@ MENU LATERAL
             id="navSettings"
             class="side-menu-item"
             onclick="showSettingsFromMenu()">
-            <span class="menu-icon">⚙</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_101106_Notebook.jpg" alt=""></span>
             <span>Configurações</span>
         </button>
 
@@ -1445,7 +1454,7 @@ MENU LATERAL
             class="side-menu-item logout-menu-item"
             onclick="logoutFromMenu()">
 
-            <span class="menu-icon">↪</span>
+            <span class="menu-icon"><img src="images/Screenshot_20270102_101139_Notebook.jpg" alt=""></span>
             <span>Sair</span>
 
         </button>
