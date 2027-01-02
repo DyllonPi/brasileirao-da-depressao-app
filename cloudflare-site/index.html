@@ -8961,7 +8961,8 @@ async function loadEvents(){
  const form=$('evCreateForm');if(form)form.addEventListener('submit',createEvent);
  if(!allEvents.length){$('eventsList').innerHTML='<div class="ev-card"><p class="ev-muted">Ainda não há eventos disponíveis.</p></div>';return;}
  let html='';
- const visibleEvents=allEvents.filter(e=>eventFilter==='todos'||e.status===eventFilter);\n visibleEvents.forEach(e=>{
+ const visibleEvents=allEvents.filter(e=>eventFilter==='todos'||e.status===eventFilter);
+ visibleEvents.forEach(e=>{
   const cs=criteriaByEvent[e.id]||[],pick=myPicks[e.id],result=eventResults[e.id],pts=eventPoints[e.id];
   const status=e.status==='aberto'?'Aberto':e.status==='programado'?'Programado':e.status==='encerrado'?'Encerrado':e.status==='cancelado'?'Cancelado':'Rascunho';
   const when=new Date(e.inicio_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
