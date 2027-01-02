@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Auditoria de eventos">
+  <rect x="3" y="3" width="58" height="58" rx="13" fill="#254aa5"/>
+  <path d="M22 14h20a4 4 0 0 1 4 4v32H18V18a4 4 0 0 1 4-4Z" fill="#fff" stroke="#e2c300" stroke-width="2"/>
+  <path d="M25 14v-3h14v3" fill="none" stroke="#e2c300" stroke-width="3" stroke-linecap="round"/>
+  <path d="m24 27 3 3 5-6m-8 14 3 3 5-6m5-8h6m-6 14h6" fill="none" stroke="#254aa5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+ </svg>
