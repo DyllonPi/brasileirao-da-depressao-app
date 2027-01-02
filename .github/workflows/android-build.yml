@@ -105,7 +105,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed APK to GitHub Releases
-        if: ${{ env.HAS_SIGNING_KEY == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ env.HAS_SIGNING_KEY == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -115,13 +115,7 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Brasileirão da Depressão ${VERSION}" --notes "Instalador Android assinado da versão ${VERSION}."
           gh release upload "$TAG" "$APK#brasileirao-da-depressao.apk" --clobber
-          if [ "${{ inputs.mark_latest }}" = "true" ]; then
+          if [ "${{ github.event_name == 'push' || inputs.mark_latest == true }}" = "true" ]; then
             gh release edit "$TAG" --latest
           fi
           echo "APK assinado publicado em $TAG."
-
-      - name: Keep existing installer as latest when not publishing
-        if: ${{ !(env.HAS_SIGNING_KEY == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.mark_latest == true) }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release edit android-v1.1.1 --latest
