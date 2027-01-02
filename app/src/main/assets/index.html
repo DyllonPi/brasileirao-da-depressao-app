@@ -3627,7 +3627,8 @@ async function showSettingsFromMenu(){
     const roleNames={diretor_tecnologia:"Diretor de Tecnologia",administrador_geral:"Administrador Geral",participante:"Participante"};
     if(roleElement)roleElement.textContent=roleNames[currentRole]||"Participante";
     const auditNav=document.getElementById("navAudit");
-    if(auditNav)auditNav.style.display=(currentRole==="diretor_tecnologia"||currentRole==="administrador_geral")?"flex":"none";
+    const canAudit=currentRole==="diretor_tecnologia"||currentRole==="administrador_geral";
+    if(auditNav){auditNav.hidden=!canAudit;auditNav.style.display=canAudit?"flex":"none";}
     if(roleCard){roleCard.hidden=currentRole!=="diretor_tecnologia";if(currentRole==="diretor_tecnologia"&&window.loadSettingsRoleManagement)await window.loadSettingsRoleManagement();}
 
     nameElement.textContent =
