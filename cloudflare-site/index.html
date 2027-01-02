@@ -8771,7 +8771,7 @@ const defs=[
  {key:'cartoes_total',name:'Total de cartões',kind:'number'},
  {key:'escanteios_total',name:'Total de escanteios',kind:'number'}
 ];
-let role=null, allEvents=[], criteriaByEvent={}, myPicks={}, eventResults={}, eventPoints={}, eventRanks={}, profileNames={};
+let role=null, allEvents=[], criteriaByEvent={}, myPicks={}, eventResults={}, eventPoints={}, eventRanks={}, profileNames={}, eventFilter='todos';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isAdmin=()=>role==='diretor_tecnologia'||role==='administrador_geral';
@@ -8785,7 +8785,7 @@ function setup(){
  const footer=$('predictionFooter');
  if(footer&&!$('eventsHomeCard')) footer.insertAdjacentHTML('afterend','<div id="eventsHomeCard"><h3>⚡ Palpites Relâmpago</h3><p>Eventos especiais valendo pontos extras no ranking.</p><button class="ev-btn" type="button" onclick="showEventsFromMenu()">Ver eventos</button></div>');
  if(!$('eventsScreen')){
-  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsList"></div></section>');
+  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsFilters" class="ev-row" style="margin:15px 0;gap:6px"></div><div id="eventsList"></div></section>');
  }
  const oldHide=window.hideAllScreens;
  if(oldHide&&!oldHide.__eventsWrapped){
@@ -8955,11 +8955,13 @@ async function loadEvents(){
  const active=allEvents.some(e=>['aberto','programado'].includes(e.status));
  if(card)card.style.display=active?'block':'none';
  $('eventsAdminArea').innerHTML=adminForm();
+ const filterDefs=[['todos','Todos'],['aberto','Abertos'],['programado','Programados'],['encerrado','Encerrados']];
+ $('eventsFilters').innerHTML=filterDefs.map(x=>'<button type="button" class="ev-btn '+(eventFilter===x[0]?'':'secondary')+'" onclick="setRelampagoFilter(\''+x[0]+'\')">'+x[1]+' ('+allEvents.filter(e=>x[0]==='todos'?true:e.status===x[0]).length+')</button>').join('');
  if(isDirector()){$('eventsAdminArea').insertAdjacentHTML('beforeend','<div class="ev-card" id="evRoleManagement"><h2 class="ev-title">Hierarquia de usuários</h2><p class="ev-muted">Somente o Diretor de Tecnologia pode conceder ou retirar o cargo de Administrador Geral.</p><div id="evRoleRows">Carregando usuários...</div></div>');loadRoleManagement();}
  const form=$('evCreateForm');if(form)form.addEventListener('submit',createEvent);
  if(!allEvents.length){$('eventsList').innerHTML='<div class="ev-card"><p class="ev-muted">Ainda não há eventos disponíveis.</p></div>';return;}
  let html='';
- allEvents.forEach(e=>{
+ const visibleEvents=allEvents.filter(e=>eventFilter==='todos'||e.status===eventFilter);\n visibleEvents.forEach(e=>{
   const cs=criteriaByEvent[e.id]||[],pick=myPicks[e.id],result=eventResults[e.id],pts=eventPoints[e.id];
   const status=e.status==='aberto'?'Aberto':e.status==='programado'?'Programado':e.status==='encerrado'?'Encerrado':e.status==='cancelado'?'Cancelado':'Rascunho';
   const when=new Date(e.inicio_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -8979,6 +8981,7 @@ async function loadEvents(){
  });
  $('eventsList').innerHTML=html;
 }
+window.setRelampagoFilter=async function(filter){eventFilter=filter;await loadEvents();};
 window.showEventsFromMenu=function(){setup();closeSideMenu();hideAllScreens();updateActiveMenuItem('navEvents');$('eventsScreen').style.display='block';loadEvents();};
 window.openRelampagoEvent=openEvent;
 window.submitRelampagoPick=submitPick;
