@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
 
                 Uri uri = request.getUrl();
 
-                if ("brasileirao".equalsIgnoreCase(uri.getScheme())
+                if ("brasileirao2027".equalsIgnoreCase(uri.getScheme())
                         && "login-callback".equalsIgnoreCase(uri.getHost())) {
                     handleDeepLink(new Intent(Intent.ACTION_VIEW, uri));
                     return true;
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
 
                 Uri uri = Uri.parse(url);
 
-                if ("brasileirao".equalsIgnoreCase(uri.getScheme())
+                if ("brasileirao2027".equalsIgnoreCase(uri.getScheme())
                         && "login-callback".equalsIgnoreCase(uri.getHost())) {
                     handleDeepLink(new Intent(Intent.ACTION_VIEW, uri));
                     return true;
@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if ("brasileirao".equalsIgnoreCase(uri.getScheme())
+        if ("brasileirao2027".equalsIgnoreCase(uri.getScheme())
                 && "login-callback".equalsIgnoreCase(uri.getHost())) {
 
             pendingCallbackUrl = uri.toString();

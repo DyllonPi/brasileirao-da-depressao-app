@@ -38,7 +38,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
-                    android:scheme="brasileirao"
+                    android:scheme="brasileirao2027"
                     android:host="login-callback" />
 
             </intent-filter>

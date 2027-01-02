@@ -20,7 +20,7 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'br.com.palpiteiro.app'
+        applicationId 'br.com.brasileiraodadepressao.app'
         minSdk 24
         targetSdk 34
         versionCode 4
