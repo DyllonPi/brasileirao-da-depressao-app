@@ -4399,7 +4399,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.5.1";
+const APP_VERSION = "1.1.6";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -8732,6 +8732,214 @@ updatePwaInstallUi();
 <button id="updateInstallButton" type="button" onclick="installDownloadedAppUpdate()" hidden style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:11px;background:#254aa5;color:#fff;font-size:15px;font-weight:700;">Instalar atualização</button>
 <p style="font-size:11px;line-height:1.5;color:#7b8796;text-align:center;margin:16px 0 0;">A instalação é concluída pelo Android e exige sua confirmação.</p>
 </article></div></div>
+
+<style>
+#eventsHomeCard{display:none;margin:18px 0 24px;padding:17px;background:#fff;border:2px solid #254aa5;border-radius:12px;box-shadow:3px 3px 0 #e2c300}
+#eventsHomeCard h3{margin:0 0 7px;color:#254aa5;font:700 21px Georgia}
+#eventsHomeCard p{margin:0 0 12px;color:#667169;font-size:13px;line-height:1.45}
+#eventsScreen{display:none;padding:0 16px 48px}
+.ev-card{background:#fff;border:1px solid #d9ddd2;border-radius:12px;padding:15px;margin:12px 0}
+.ev-muted{color:#667169;font-size:12px;line-height:1.45}
+.ev-title{font:700 20px Georgia;margin:0 0 6px;color:#142b49}
+.ev-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ev-btn{border:0;border-radius:9px;background:#254aa5;color:#fff;padding:11px 14px;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
+.ev-btn.secondary{background:#e9eee3;color:#254aa5}
+.ev-btn:disabled{opacity:.5}
+.ev-field{display:flex;flex-direction:column;gap:5px;margin:8px 0;min-width:0}
+.ev-field label{font-size:12px;font-weight:700;color:#425064}
+.ev-field input,.ev-field select,.ev-field textarea{width:100%;min-height:40px;padding:9px;border:1px solid #c5cdc4;border-radius:7px;background:#fff;font:14px Arial;color:#171717}
+.ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ev-criteria{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1ec}
+.ev-criteria label{font-size:13px}
+.ev-criteria input[type=number]{width:80px;min-height:36px;padding:6px;border:1px solid #c5cdc4;border-radius:7px}
+.ev-section{margin:17px 0 8px;font:700 17px Georgia;color:#254aa5}
+.ev-status{display:inline-block;border-radius:20px;background:#eef1ec;color:#536057;padding:4px 9px;font-size:10px;font-weight:700}
+.ev-status.aberto{background:#e4f4e9;color:#17683b}
+.ev-status.encerrado{background:#e8edf5;color:#254aa5}
+.ev-message{font-size:12px;line-height:1.4;margin:8px 0;color:#667169}
+@media(max-width:420px){.ev-grid{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+const defs=[
+ {key:'resultado',name:'Vencedor ou empate',kind:'outcome'},
+ {key:'placar_exato',name:'Placar exato',kind:'score'},
+ {key:'cartoes_amarelos',name:'Cartões amarelos',kind:'number'},
+ {key:'cartoes_vermelhos',name:'Cartões vermelhos',kind:'number'},
+ {key:'cartoes_total',name:'Total de cartões',kind:'number'},
+ {key:'escanteios_total',name:'Total de escanteios',kind:'number'}
+];
+let role=null, allEvents=[], criteriaByEvent={}, myPicks={}, eventResults={}, eventPoints={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAdmin=()=>role==='diretor_tecnologia'||role==='administrador_geral';
+const isDirector=()=>role==='diretor_tecnologia';
+function button(text,fn,secondary){return '<button type="button" class="ev-btn '+(secondary?'secondary':'')+'" onclick="'+fn+'">'+esc(text)+'</button>';}
+function setup(){
+ const nav=document.getElementById('navRanking');
+ if(nav&&!document.getElementById('navEvents')){
+  nav.insertAdjacentHTML('afterend','<button type="button" id="navEvents" class="side-menu-item" onclick="showEventsFromMenu()"><span class="menu-icon">⚡</span><span>Palpites Relâmpago</span></button>');
+ }
+ const footer=$('predictionFooter');
+ if(footer&&!$('eventsHomeCard')) footer.insertAdjacentHTML('afterend','<div id="eventsHomeCard"><h3>⚡ Palpites Relâmpago</h3><p>Eventos especiais valendo pontos extras no ranking.</p><button class="ev-btn" type="button" onclick="showEventsFromMenu()">Ver eventos</button></div>');
+ if(!$('eventsScreen')){
+  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsList"></div></section>');
+ }
+ const oldHide=window.hideAllScreens;
+ if(oldHide&&!oldHide.__eventsWrapped){
+  const wrapped=function(){oldHide();const s=$('eventsScreen');if(s)s.style.display='none';};
+  wrapped.__eventsWrapped=true;window.hideAllScreens=wrapped;
+ }
+}
+async function loadRole(){
+ role=null;
+ if(!window.currentUser && !currentUser)return;
+ const uid=(window.currentUser||currentUser).id;
+ const {data,error}=await supabaseClient.from('user_roles').select('role').eq('user_id',uid).maybeSingle();
+ if(error){console.warn('Não foi possível consultar o nível de acesso:',error.message);return;}
+ role=data?data.role:'participante';
+}
+function criteriaFields(criterias,prefix,values){
+ let html='';
+ (criterias||[]).filter(c=>c.ativo).forEach(c=>{
+  const key=c.chave, val=values&&values[key]!=null?values[key]:'';
+  if(key==='resultado'){
+   html+='<div class="ev-field"><label>Previsão: vencedor ou empate</label><select id="'+prefix+'_'+key+'"><option value="">Selecione</option><option value="mandante" '+(val==='mandante'?'selected':'')+'>Vitória do mandante</option><option value="empate" '+(val==='empate'?'selected':'')+'>Empate</option><option value="visitante" '+(val==='visitante'?'selected':'')+'>Vitória do visitante</option></select></div>';
+  }else if(key==='placar_exato'){
+   const home=values&&values.gols_mandante!=null?values.gols_mandante:'', away=values&&values.gols_visitante!=null?values.gols_visitante:'';
+   html+='<div class="ev-field"><label>Placar previsto</label><div class="ev-grid"><input type="number" min="0" max="99" id="'+prefix+'_gols_mandante" placeholder="Mandante" value="'+esc(home)+'"><input type="number" min="0" max="99" id="'+prefix+'_gols_visitante" placeholder="Visitante" value="'+esc(away)+'"></div></div>';
+  }else{
+   html+='<div class="ev-field"><label>'+esc(c.nome)+'</label><input type="number" min="0" max="999" id="'+prefix+'_'+esc(key)+'" value="'+esc(val)+'" placeholder="Quantidade"></div>';
+  }
+ });
+ return html;
+}
+function collectFields(criterias,prefix){
+ const d={};
+ (criterias||[]).filter(c=>c.ativo).forEach(c=>{
+  if(c.chave==='placar_exato'){
+   const a=$(prefix+'_gols_mandante'),b=$(prefix+'_gols_visitante');
+   if(a&&a.value!==''&&b&&b.value!==''){d.gols_mandante=Number(a.value);d.gols_visitante=Number(b.value);}
+  }else{
+   const el=$(prefix+'_'+c.chave);
+   if(el&&el.value!=='')d[c.chave]=c.chave==='resultado'?el.value:Number(el.value);
+  }
+ });
+ return d;
+}
+function criteriaEditor(){
+ let h='<div class="ev-section">Critérios e pontuação</div><p class="ev-muted">Marque os critérios que valerão pontos e escolha a pontuação de cada um.</p>';
+ defs.forEach(c=>{h+='<div class="ev-criteria"><label><input type="checkbox" id="evc_'+c.key+'" checked> '+esc(c.name)+'</label><input type="number" min="0" max="1000" id="evp_'+c.key+'" value="'+(c.key==='placar_exato'?5:c.key==='resultado'?3:2)+'" aria-label="Pontos para '+esc(c.name)+'"></div>';});
+ h+='<div class="ev-field"><label>Outro critério (opcional)</label><input id="ev_custom_name" maxlength="50" placeholder="Ex.: finalizações no alvo"></div><div class="ev-field"><label>Pontos do outro critério</label><input id="ev_custom_points" type="number" min="0" max="1000" value="2"></div>';
+ return h;
+}
+function adminForm(){
+ if(!isAdmin())return '';
+ return '<div class="ev-card"><h2 class="ev-title">Gerenciar eventos</h2><p class="ev-muted">Crie um evento e configure livremente os critérios que concederão pontos.</p><form id="evCreateForm"><div class="ev-field"><label>Nome do evento</label><input id="ev_title" required maxlength="90" placeholder="Ex.: Clássico da rodada"></div><div class="ev-field"><label>Competição</label><input id="ev_comp" required maxlength="90" placeholder="Ex.: Copa do Brasil"></div><div class="ev-grid"><div class="ev-field"><label>Mandante</label><input id="ev_home" required maxlength="70"></div><div class="ev-field"><label>Visitante</label><input id="ev_away" required maxlength="70"></div></div><div class="ev-field"><label>Data e horário de início</label><input id="ev_kickoff" type="datetime-local" required></div><div class="ev-field"><label>Descrição (opcional)</label><textarea id="ev_desc" rows="2" maxlength="400"></textarea></div>'+criteriaEditor()+'<button class="ev-btn" type="submit">Criar evento</button><p id="evCreateMsg" class="ev-message"></p></form></div>';
+}
+async function createEvent(e){
+ e.preventDefault();
+ const msg=$('evCreateMsg');msg.textContent='Salvando evento...';
+ const uid=(window.currentUser||currentUser).id;
+ const kickoff=new Date($('ev_kickoff').value);
+ if(!Number.isFinite(kickoff.getTime())||kickoff<=new Date()){msg.textContent='Informe um horário futuro.';return;}
+ const home=$('ev_home').value.trim(),away=$('ev_away').value.trim();
+ if(home.toLowerCase()===away.toLowerCase()){msg.textContent='Os clubes precisam ser diferentes.';return;}
+ const {data,error}=await supabaseClient.from('eventos_pontos').insert({titulo:$('ev_title').value.trim(),descricao:$('ev_desc').value.trim(),competicao:$('ev_comp').value.trim(),mandante:home,visitante:away,inicio_em:kickoff.toISOString(),temporada:TEMPORADA_ATUAL,status:'programado',criado_por:uid}).select('*').single();
+ if(error){msg.textContent='Não foi possível criar: '+error.message;return;}
+ const selected=defs.filter(c=>$('evc_'+c.key).checked).map(c=>({evento_id:data.id,chave:c.key,nome:c.name,ativo:true,pontos:Number($('evp_'+c.key).value)||0,configuracao:{}}));
+ const custom=$('ev_custom_name').value.trim();
+ if(custom){const key='custom_'+custom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);selected.push({evento_id:data.id,chave:key,nome:custom,ativo:true,pontos:Number($('ev_custom_points').value)||0,configuracao:{campo_palpite:key,campo_resultado:key,modo:'exato'}});}
+ if(!selected.length){await supabaseClient.from('eventos_pontos').delete().eq('id',data.id);msg.textContent='Selecione pelo menos um critério.';return;}
+ const {error:ce}=await supabaseClient.from('eventos_criterios').insert(selected);
+ if(ce){msg.textContent='Evento criado, mas houve erro ao salvar critérios: '+ce.message;return;}
+ msg.textContent='Evento criado como programado. Abra a participação quando desejar.';
+ $('evCreateForm').reset();
+ await loadEvents();
+}
+async function openEvent(id){
+ const {error}=await supabaseClient.from('eventos_pontos').update({status:'aberto',atualizado_em:new Date().toISOString()}).eq('id',id);
+ if(error){alert('Não foi possível abrir o evento: '+error.message);return;}
+ await loadEvents();
+}
+async function submitPick(id){
+ const cs=criteriaByEvent[id]||[],data=collectFields(cs,'pick_'+id);
+ const required=cs.filter(c=>c.ativo);
+ for(const c of required){if(c.chave==='placar_exato'){if(data.gols_mandante==null||data.gols_visitante==null){alert('Preencha o placar previsto.');return;}}else if(data[c.chave]==null||data[c.chave]===''){alert('Preencha: '+c.nome);return;}}
+ const uid=(window.currentUser||currentUser).id;
+ const {error}=await supabaseClient.from('eventos_palpites').upsert({evento_id:id,user_id:uid,dados:data,atualizado_em:new Date().toISOString()},{onConflict:'evento_id,user_id'});
+ if(error){alert('Não foi possível salvar o palpite: '+error.message);return;}
+ alert('Palpite salvo! Você poderá editá-lo até o início da partida.');
+ await loadEvents();
+}
+async function finishEvent(id){
+ const cs=criteriaByEvent[id]||[],data=collectFields(cs,'result_'+id);
+ for(const c of cs.filter(x=>x.ativo)){if(c.chave==='placar_exato'){if(data.gols_mandante==null||data.gols_visitante==null){alert('Informe o placar final.');return;}}else if(data[c.chave]==null||data[c.chave]===''){alert('Informe: '+c.nome);return;}}
+ const {error}=await supabaseClient.rpc('finalizar_evento_pontos',{p_evento_id:id,p_resultado:data});
+ if(error){alert('Não foi possível finalizar: '+error.message);return;}
+ alert('Resultado confirmado e pontuação calculada para todos os participantes.');
+ await loadEvents();
+ if(typeof loadRanking==='function')await loadRanking();
+}
+async function loadEvents(){
+ if(!currentUser)return;
+ setup();
+ await loadRole();
+ const {data:events,error}=await supabaseClient.from('eventos_pontos').select('*').order('inicio_em',{ascending:true});
+ if(error){$('eventsList').innerHTML='<p class="ev-message">Erro ao carregar eventos: '+esc(error.message)+'</p>';return;}
+ allEvents=events||[];
+ const ids=allEvents.map(e=>e.id);
+ criteriaByEvent={};myPicks={};eventResults={};eventPoints={};
+ if(ids.length){
+  const [cr,pk,rs,pt]=await Promise.all([
+   supabaseClient.from('eventos_criterios').select('*').in('evento_id',ids),
+   supabaseClient.from('eventos_palpites').select('*').eq('user_id',currentUser.id).in('evento_id',ids),
+   supabaseClient.from('eventos_resultados').select('*').in('evento_id',ids),
+   supabaseClient.from('eventos_pontos_lancamentos').select('*').eq('user_id',currentUser.id).in('evento_id',ids)
+  ]);
+  (cr.data||[]).forEach(c=>(criteriaByEvent[c.evento_id]||(criteriaByEvent[c.evento_id]=[])).push(c));
+  (pk.data||[]).forEach(p=>myPicks[p.evento_id]=p);
+  (rs.data||[]).forEach(r=>eventResults[r.evento_id]=r);
+  (pt.data||[]).forEach(p=>eventPoints[p.evento_id]=p);
+ }
+ const card=$('eventsHomeCard');
+ const active=allEvents.some(e=>['aberto','programado'].includes(e.status));
+ if(card)card.style.display=active?'block':'none';
+ $('eventsAdminArea').innerHTML=adminForm();
+ const form=$('evCreateForm');if(form)form.addEventListener('submit',createEvent);
+ if(!allEvents.length){$('eventsList').innerHTML='<div class="ev-card"><p class="ev-muted">Ainda não há eventos disponíveis.</p></div>';return;}
+ let html='';
+ allEvents.forEach(e=>{
+  const cs=criteriaByEvent[e.id]||[],pick=myPicks[e.id],result=eventResults[e.id],pts=eventPoints[e.id];
+  const status=e.status==='aberto'?'Aberto':e.status==='programado'?'Programado':e.status==='encerrado'?'Encerrado':e.status==='cancelado'?'Cancelado':'Rascunho';
+  const when=new Date(e.inicio_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  html+='<article class="ev-card"><div class="ev-row" style="justify-content:space-between"><span class="ev-status '+esc(e.status)+'">'+status+'</span><span class="ev-muted">'+esc(e.competicao)+' · '+esc(when)+'</span></div><h3 class="ev-title">'+esc(e.titulo)+'</h3><p><strong>'+esc(e.mandante)+' x '+esc(e.visitante)+'</strong></p><p class="ev-muted">'+esc(e.descricao||'')+'</p><p class="ev-muted">Critérios: '+cs.filter(c=>c.ativo).map(c=>esc(c.nome)+' ('+c.pontos+' pts)').join(' · ')+'</p>';
+  if(e.status==='programado'&&isAdmin())html+=button('Abrir participação',"openRelampagoEvent('"+e.id+"')");
+  const canPick=e.status==='aberto'&&Date.now()<new Date(e.inicio_em).getTime();
+  if(canPick){
+   html+='<div class="ev-section">'+(pick?'Editar seu palpite':'Enviar seu palpite')+'</div><div class="ev-grid">'+criteriaFields(cs,'pick_'+e.id,pick?pick.dados:null)+'</div>'+button(pick?'Atualizar palpite':'Participar do evento',"submitRelampagoPick('"+e.id+"')");
+  }else if(e.status==='aberto'&&!canPick){html+='<p class="ev-message">Prazo encerrado: os palpites estão bloqueados.</p>';}
+  if(pick)html+='<p class="ev-message">Seu palpite foi enviado. Você pode editá-lo até o início da partida.</p>';
+  if(e.status==='encerrado'&&result){html+='<div class="ev-section">Resultado oficial</div><p>'+Object.entries(result.dados||{}).map(([k,v])=>esc(k.replace(/_/g,' '))+': <strong>'+esc(v)+'</strong>').join(' · ')+'</p><p><strong>Seus pontos neste evento: '+(pts?pts.pontos:0)+'</strong></p>';}
+  if(isAdmin()&&e.status!=='cancelado'&&e.status!=='encerrado'){
+   html+='<details style="margin-top:12px"><summary style="font-weight:700;color:#254aa5;cursor:pointer">Lançar resultado oficial</summary><p class="ev-muted">Informe os dados oficiais da partida. A confirmação calcula os pontos e registra eventual correção.</p><div class="ev-grid">'+criteriaFields(cs,'result_'+e.id,null)+'</div>'+button('Confirmar resultado e calcular pontos',"finishRelampagoEvent('"+e.id+"')")+'</details>';
+  }
+  if(e.status==='encerrado'&&isAdmin())html+='<p class="ev-muted">Correções podem ser feitas reenviando os dados oficiais.</p>'+button('Corrigir resultado',"showRelampagoCorrection('"+e.id+"')",true);
+  html+='</article>';
+ });
+ $('eventsList').innerHTML=html;
+}
+window.showEventsFromMenu=function(){setup();closeSideMenu();hideAllScreens();updateActiveMenuItem('navEvents');$('eventsScreen').style.display='block';loadEvents();};
+window.openRelampagoEvent=openEvent;
+window.submitRelampagoPick=submitPick;
+window.finishRelampagoEvent=finishEvent;
+window.showRelampagoCorrection=function(id){const d=document.querySelector('#eventsList details');if(d)d.open=true;};
+window.loadPalpitesRelampago=loadEvents;
+window.initPalpitesRelampago=async function(){setup();await loadEvents();};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
+
 </body>
 
 </html>
