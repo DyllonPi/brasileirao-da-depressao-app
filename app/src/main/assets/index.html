@@ -908,6 +908,54 @@ body.side-menu-open #menuOverlay{
     object-fit:contain;
 }
 
+/* Ícones originais: neutraliza visualmente o fundo azul dos JPGs
+   e adapta o desenho ao tema sem alterar a identidade dos arquivos. */
+body:not(.dark-mode) #sideMenu{
+    background:#f8fafc;
+    color:#102a43;
+    box-shadow:5px 0 22px rgba(15,23,42,.18);
+}
+body:not(.dark-mode) .side-menu-header,
+body:not(.dark-mode) .side-menu-footer{
+    border-color:rgba(16,42,67,.14);
+}
+body:not(.dark-mode) .side-menu-item{
+    color:#102a43;
+}
+body:not(.dark-mode) .side-menu-close{
+    color:#102a43;
+}
+body:not(.dark-mode) .side-menu-item:hover,
+body:not(.dark-mode) .side-menu-item.active{
+    background:#254aa5;
+    color:#fff;
+}
+body:not(.dark-mode) .logout-menu-item{
+    color:#9a7400;
+}
+body:not(.dark-mode) .logout-menu-item:hover{
+    background:rgba(154,116,0,.12);
+    color:#806000;
+}
+body:not(.dark-mode) .menu-icon img{
+    filter:grayscale(1) contrast(10) invert(1);
+    mix-blend-mode:multiply;
+}
+body:not(.dark-mode) .side-menu-item:hover .menu-icon img,
+body:not(.dark-mode) .side-menu-item.active .menu-icon img{
+    filter:grayscale(1) contrast(10);
+    mix-blend-mode:screen;
+}
+body.dark-mode #sideMenu{
+    background:#071b33;
+    color:#fff;
+}
+body.dark-mode .menu-icon img{
+    filter:grayscale(1) contrast(10);
+    mix-blend-mode:screen;
+}
+
+
 .side-menu-footer{
     margin-top:auto;
     padding:12px;
