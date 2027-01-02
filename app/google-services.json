@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:737231835324:android:db89b6f0150db5b30ac0b9",
+        "android_client_info": {
+          "package_name": "br.com.brasileiraodadepressao.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA79vZl6lV2jNe041us01RbDI19fMAbu7c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:737231835324:android:b5913b5d41ea065d0ac0b9",
         "android_client_info": {
           "package_name": "br.com.palpiteiro.app"
