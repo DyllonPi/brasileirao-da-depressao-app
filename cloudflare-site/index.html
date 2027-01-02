@@ -8891,7 +8891,7 @@ async function loadRoleManagement(){
  if(error){host.textContent='Não foi possível carregar a hierarquia.';return;}
  host.innerHTML=(p||[]).map(x=>{
   const current=x.cargo||'participante';
-  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.id+'" style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.id+'\')">Salvar</button></span></div>';
+  return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.user_id+'" style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.user_id+'\')">Salvar</button></span></div>';
  }).join('');
 }
 window.saveRelampagoRole=async function(id){
