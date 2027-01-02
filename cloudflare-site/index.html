@@ -8980,7 +8980,7 @@ async function loadEvents(){
   }
   html+='</article>';
  });
- $('eventsList').innerHTML=html;
+ $('eventsList').innerHTML=html||'<div class="ev-card"><p class="ev-muted">Nenhum evento nesta categoria.</p></div>';
 }
 window.setRelampagoFilter=async function(filter){eventFilter=filter;await loadEvents();};
 window.showEventsFromMenu=function(){setup();closeSideMenu();hideAllScreens();updateActiveMenuItem('navEvents');$('eventsScreen').style.display='block';loadEvents();};
