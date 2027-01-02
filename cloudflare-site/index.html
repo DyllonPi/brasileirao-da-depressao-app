@@ -1475,6 +1475,15 @@ MENU LATERAL
 
         <button
             type="button"
+            id="navEvents"
+            class="side-menu-item"
+            onclick="showEventsFromMenu()">
+            <span class="menu-icon">⚡</span>
+            <span>Palpites Relâmpago</span>
+        </button>
+
+        <button
+            type="button"
             id="navReceipts"
             class="side-menu-item"
             onclick="showReceiptsFromMenu()">
@@ -8778,14 +8787,11 @@ const isAdmin=()=>role==='diretor_tecnologia'||role==='administrador_geral';
 const isDirector=()=>role==='diretor_tecnologia';
 function button(text,fn,secondary){return '<button type="button" class="ev-btn '+(secondary?'secondary':'')+'" onclick="'+fn+'">'+esc(text)+'</button>';}
 function setup(){
- const nav=document.getElementById('navRanking');
- if(nav&&!document.getElementById('navEvents')){
-  nav.insertAdjacentHTML('afterend','<button type="button" id="navEvents" class="side-menu-item" onclick="showEventsFromMenu()"><span class="menu-icon">⚡</span><span>Palpites Relâmpago</span></button>');
- }
+ const nav=document.getElementById('navEvents');
  const footer=$('predictionFooter');
  if(footer&&!$('eventsHomeCard')) footer.insertAdjacentHTML('afterend','<div id="eventsHomeCard"><h3>⚡ Palpites Relâmpago</h3><p>Eventos especiais valendo pontos extras no ranking.</p><button class="ev-btn" type="button" onclick="showEventsFromMenu()">Ver eventos</button></div>');
  if(!$('eventsScreen')){
-  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsFilters" class="ev-row" style="margin:15px 0;gap:6px"></div><div id="eventsList"></div></section>');
+  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsAuditArea"></div><div id="eventsFilters" class="ev-row" style="margin:15px 0;gap:6px"></div><div id="eventsList"></div></section>');
  }
  const oldHide=window.hideAllScreens;
  if(oldHide&&!oldHide.__eventsWrapped){
@@ -8879,6 +8885,10 @@ async function openEvent(id){
  if(event&&new Date(event.inicio_em)<=new Date()){alert('O horário de início já chegou. Não é possível abrir palpites para esta partida.');return;}
  const {error}=await supabaseClient.from('eventos_pontos').update({status:'aberto',atualizado_em:new Date().toISOString()}).eq('id',id);
  if(error){alert('Não foi possível abrir o evento: '+error.message);return;}
+ const notice=await supabaseClient.functions.invoke('notificar-evento-relampago',{body:{evento_id:id}});
+ if(notice.error){console.warn('Evento aberto, mas a notificação não foi confirmada:',notice.error.message);alert('Participação aberta. Não foi possível confirmar o envio das notificações.');}
+ else if(notice.data?.duplicado){alert('Participação aberta. A notificação deste evento já havia sido processada.');}
+ else{alert('Participação aberta. Firebase aceitou '+(notice.data?.aceitosFcm||0)+' envio(s); falhas: '+(notice.data?.falhas||0)+'.');}
  await loadEvents();
 }
 async function cancelEvent(id){
@@ -8926,6 +8936,27 @@ window.saveRelampagoRole=async function(id){
  await loadRoleManagement();
 };
 
+
+async function loadEventsAudit(){
+ const host=$('evAuditRows');if(!host||!isAdmin())return;
+ const [logs,people]=await Promise.all([
+  supabaseClient.from('eventos_auditoria').select('id,evento_id,ator_id,acao,dados_anteriores,dados_novos,criado_em').order('criado_em',{ascending:false}).limit(100),
+  supabaseClient.rpc('listar_participantes_eventos')
+ ]);
+ if(logs.error){host.textContent='Não foi possível carregar a auditoria: '+logs.error.message;return;}
+ const names={};(people.data||[]).forEach(p=>names[p.user_id]=p.nome||'Participante');
+ const eventNames={};allEvents.forEach(e=>eventNames[e.id]=e.titulo);
+ const labels={evento_criado:'Evento criado',evento_atualizado:'Evento atualizado',resultado_confirmado:'Resultado confirmado',resultado_corrigido:'Resultado corrigido',cargo_atualizado:'Cargo de usuário alterado'};
+ if(!logs.data||!logs.data.length){host.innerHTML='<p class="ev-muted">Ainda não há registros de auditoria.</p>';return;}
+ host.innerHTML=logs.data.map(x=>{
+  const when=new Date(x.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const actor=names[x.ator_id]||'Sistema';
+  const event=x.evento_id?(eventNames[x.evento_id]||'Evento'): 'Gestão de usuários';
+  const details=JSON.stringify({antes:x.dados_anteriores||null,depois:x.dados_novos||null},null,2);
+  return '<details style="border-top:1px solid #e5e9e3;padding:10px 0"><summary style="cursor:pointer;font-weight:700">'+esc(labels[x.acao]||x.acao)+' · '+esc(event)+'</summary><p class="ev-muted">'+esc(when)+' · Por: '+esc(actor)+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f5f7f4;padding:10px;border-radius:8px">'+esc(details)+'</pre></details>';
+ }).join('');
+}
+
 async function loadEvents(){
  if(!currentUser)return;
  setup();
@@ -8955,6 +8986,8 @@ async function loadEvents(){
  const active=allEvents.some(e=>['aberto','programado'].includes(e.status));
  if(card)card.style.display=active?'block':'none';
  $('eventsAdminArea').innerHTML=adminForm();
+ $('eventsAuditArea').innerHTML=isAdmin()?'<div class="ev-card" id="evAuditCard"><h2 class="ev-title">Auditoria administrativa</h2><p class="ev-muted">Histórico de criação, alterações, resultados e mudanças de cargos.</p><div id="evAuditRows">Carregando auditoria...</div></div>':'';
+ if(isAdmin())loadEventsAudit();
  const filterDefs=[['todos','Todos'],['aberto','Abertos'],['programado','Programados'],['encerrado','Encerrados']];
  $('eventsFilters').innerHTML=filterDefs.map(x=>'<button type="button" class="ev-btn '+(eventFilter===x[0]?'':'secondary')+'" onclick="setRelampagoFilter(\''+x[0]+'\')">'+x[1]+' ('+allEvents.filter(e=>x[0]==='todos'?true:e.status===x[0]).length+')</button>').join('');
  if(isDirector()){$('eventsAdminArea').insertAdjacentHTML('beforeend','<div class="ev-card" id="evRoleManagement"><h2 class="ev-title">Hierarquia de usuários</h2><p class="ev-muted">Somente o Diretor de Tecnologia pode conceder ou retirar o cargo de Administrador Geral.</p><div id="evRoleRows">Carregando usuários...</div></div>');loadRoleManagement();}
