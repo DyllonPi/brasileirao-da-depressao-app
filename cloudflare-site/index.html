@@ -1384,6 +1384,24 @@ MENU LATERAL
 
         <button
             type="button"
+            id="navRounds"
+            class="side-menu-item"
+            onclick="showRoundsFromMenu()">
+            <span class="menu-icon">📅</span>
+            <span>Consultar rodadas</span>
+        </button>
+
+        <button
+            type="button"
+            id="navTable"
+            class="side-menu-item"
+            onclick="showTableFromMenu()">
+            <span class="menu-icon">🏆</span>
+            <span>Tabela do Brasileirão</span>
+        </button>
+
+        <button
+            type="button"
             id="navRanking"
             class="side-menu-item"
             onclick="showRankingFromMenu()">
@@ -2110,6 +2128,107 @@ Errar o resultado = 0 pontos
 
 
 <!-- ============================================================
+CONSULTAR RODADAS — SOMENTE LEITURA
+============================================================ -->
+
+<section
+    id="roundsScreen"
+    style="display:none;padding:0 16px 44px;">
+
+    <div style="display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:20px;">
+        <button
+            type="button"
+            onclick="showHomeFromMenu()"
+            aria-label="Voltar para tela inicial"
+            style="position:absolute;left:0;border:0;background:#254aa5;color:#fff;border-radius:10px;padding:10px 14px;font-size:20px;cursor:pointer;">
+            ←
+        </button>
+
+        <div style="text-align:center;">
+            <div class="eyebrow" style="color:#254aa5;margin-bottom:2px;">TEMPORADA 2027</div>
+            <h1 style="margin:0;font-size:26px;">Consultar rodadas</h1>
+        </div>
+    </div>
+
+    <div style="margin:0 0 18px;">
+        <label for="consultRoundSelect" style="display:block;margin-bottom:8px;font-weight:700;color:#254aa5;">Selecione a rodada</label>
+        <select
+            id="consultRoundSelect"
+            onchange="loadConsultationRound()"
+            style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:16px;color:#171717;">
+            <option value="1">Rodada 1</option><option value="2">Rodada 2</option><option value="3">Rodada 3</option><option value="4">Rodada 4</option><option value="5">Rodada 5</option><option value="6">Rodada 6</option><option value="7">Rodada 7</option><option value="8">Rodada 8</option><option value="9">Rodada 9</option><option value="10">Rodada 10</option><option value="11">Rodada 11</option><option value="12">Rodada 12</option><option value="13">Rodada 13</option><option value="14">Rodada 14</option><option value="15">Rodada 15</option><option value="16">Rodada 16</option><option value="17">Rodada 17</option><option value="18">Rodada 18</option><option value="19">Rodada 19</option><option value="20">Rodada 20</option><option value="21">Rodada 21</option><option value="22">Rodada 22</option><option value="23">Rodada 23</option><option value="24">Rodada 24</option><option value="25">Rodada 25</option><option value="26">Rodada 26</option><option value="27">Rodada 27</option><option value="28">Rodada 28</option><option value="29">Rodada 29</option><option value="30">Rodada 30</option><option value="31">Rodada 31</option><option value="32">Rodada 32</option><option value="33">Rodada 33</option><option value="34">Rodada 34</option><option value="35">Rodada 35</option><option value="36">Rodada 36</option><option value="37">Rodada 37</option><option value="38">Rodada 38</option>
+        </select>
+    </div>
+
+    <p id="consultRoundMessage" role="status" style="font-size:13px;color:#667169;line-height:1.5;">Selecione uma rodada para consultar os jogos e resultados.</p>
+    <div id="consultRoundGames" aria-live="polite"></div>
+
+</section>
+
+
+<!-- ============================================================
+TABELA DO BRASILEIRÃO — CLASSIFICAÇÃO 2027
+============================================================ -->
+
+<section
+    id="tableScreen"
+    style="display:none;padding:0 16px 44px;">
+
+    <div style="display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:20px;">
+        <button
+            type="button"
+            onclick="showHomeFromMenu()"
+            aria-label="Voltar para tela inicial"
+            style="position:absolute;left:0;border:0;background:#254aa5;color:#fff;border-radius:10px;padding:10px 14px;font-size:20px;cursor:pointer;">
+            ←
+        </button>
+
+        <div style="text-align:center;">
+            <div class="eyebrow" style="color:#254aa5;margin-bottom:2px;">TEMPORADA 2027</div>
+            <h1 style="margin:0;font-size:26px;">Tabela do Brasileirão</h1>
+        </div>
+    </div>
+
+    <p style="margin:0 0 14px;color:#64748b;font-size:13px;line-height:1.5;text-align:center;">
+        Classificação calculada com base nos jogos finalizados cadastrados no calendário do aplicativo.
+    </p>
+
+    <div id="tableStandingsMessage" role="status" style="font-size:13px;color:#667169;line-height:1.5;margin:12px 0;">
+        Carregando classificação da temporada 2027...
+    </div>
+
+    <div class="ranking-table-container" style="margin-top:12px;">
+        <table class="ranking-table" style="min-width:560px;">
+            <thead>
+                <tr>
+                    <th>Pos.</th>
+                    <th style="text-align:left;">Clube</th>
+                    <th>PTS</th>
+                    <th>J</th>
+                    <th>V</th>
+                    <th>E</th>
+                    <th>D</th>
+                    <th>SG</th>
+                </tr>
+            </thead>
+            <tbody id="tableStandingsBody">
+                <tr><td colspan="8" style="text-align:center;padding:20px;">Aguardando dados...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p style="margin:10px 0 0;color:#94a3b8;font-size:11px;line-height:1.4;">
+        PTS: pontos · J: jogos · V: vitórias · E: empates · D: derrotas · SG: saldo de gols.
+    </p>
+
+    <button type="button" onclick="loadBrazilianLeagueTable()" style="display:block;margin:16px auto 0;border:1px solid #254aa5;border-radius:9px;padding:10px 16px;background:#fff;color:#254aa5;font-weight:700;cursor:pointer;">
+        Atualizar classificação
+    </button>
+
+</section>
+
+
+<!-- ============================================================
 RANKING
 ============================================================ -->
 
@@ -2613,6 +2732,12 @@ function hideAllScreens(){
     const ranking =
         document.getElementById("rankingScreen");
 
+    const rounds =
+        document.getElementById("roundsScreen");
+
+    const table =
+        document.getElementById("tableScreen");
+
     const receipts =
         document.getElementById("receiptsScreen");
 
@@ -2625,6 +2750,14 @@ function hideAllScreens(){
 
     if(ranking){
         ranking.style.display = "none";
+    }
+
+    if(rounds){
+        rounds.style.display = "none";
+    }
+
+    if(table){
+        table.style.display = "none";
     }
 
     if(receipts){
@@ -2661,6 +2794,550 @@ function showHomeFromMenu(){
 
     refreshCurrentScreen("navigation");
 }
+
+function showRoundsFromMenu(){
+
+    closeSideMenu();
+    hideAllScreens();
+    updateActiveMenuItem("navRounds");
+
+    const screen = document.getElementById("roundsScreen");
+    if(screen){
+        screen.style.display = "block";
+        screen.scrollIntoView({
+            behavior:"smooth",
+            block:"start"
+        });
+    }
+
+    selecionarRodadaEmAndamento();
+}
+
+async function selecionarRodadaEmAndamento(){
+
+    const select = document.getElementById("consultRoundSelect");
+    if(!select) return;
+
+    try{
+        const {data, error} = await supabaseClient
+            .from("calendario_brasileirao")
+            .select("ref_cbf,rodada,status,data_prevista,hora_prevista,resultado_mandante,resultado_visitante")
+            .eq("temporada", TEMPORADA_ATUAL)
+            .order("data_prevista", {ascending:true, nullsFirst:false})
+            .order("rodada", {ascending:true})
+            .order("ref_cbf", {ascending:true});
+
+        if(error) throw error;
+
+        const jogos = data || [];
+        const hoje = new Date();
+        hoje.setHours(0,0,0,0);
+        const hojeISO = hoje.getFullYear() + "-"
+            + String(hoje.getMonth()+1).padStart(2,"0") + "-"
+            + String(hoje.getDate()).padStart(2,"0");
+
+        const validos = jogos.filter(j => Number(j.rodada) >= 1 && Number(j.rodada) <= 38);
+        const datasHoje = validos.filter(j => j.data_prevista === hojeISO);
+        let rodadaAtual = null;
+
+        // Primeiro: rodada com partidas marcadas para hoje.
+        if(datasHoje.length){
+            rodadaAtual = Number(datasHoje[0].rodada);
+        }else{
+            // Segundo: próxima rodada com jogo ainda não concluído, pela data.
+            const pendentes = validos.filter(j => {
+                const status = String(j.status || "").trim().toLowerCase();
+                const finalizado = ["finished","full time","fulltime","ft","finalizado","encerrado","after extra time","after penalties"].includes(status);
+                return !finalizado && j.data_prevista && j.data_prevista >= hojeISO;
+            });
+            if(pendentes.length){
+                const proximo = pendentes.sort((a,b) =>
+                    String(a.data_prevista).localeCompare(String(b.data_prevista))
+                )[0];
+                rodadaAtual = Number(proximo.rodada);
+            }else{
+                // Se a temporada já não tem jogos futuros, usar a rodada mais recente
+                // que ainda não esteja totalmente finalizada.
+                const rodadas = [...new Set(validos.map(j => Number(j.rodada)))].sort((a,b)=>b-a);
+                rodadaAtual = rodadas.find(r => validos.some(j =>
+                    Number(j.rodada) === r &&
+                    !["finished","full time","fulltime","ft","finalizado","encerrado","after extra time","after penalties"].includes(String(j.status || "").trim().toLowerCase())
+                )) || rodadas[0] || null;
+            }
+        }
+
+        if(rodadaAtual && select.querySelector('option[value="' + rodadaAtual + '"]')){
+            select.value = String(rodadaAtual);
+        }
+
+    }catch(error){
+        console.error("Não foi possível identificar a rodada atual:", error);
+    }
+
+    loadConsultationRound();
+}
+function traduzirStatusJogo(status){
+
+    if(!status){
+        return "A confirmar";
+    }
+
+    const original = String(status).trim();
+    const normalizado = original
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ");
+
+    const traducoes = {
+        "scheduled":"Agendado",
+        "not started":"Não iniciado",
+        "not_started":"Não iniciado",
+        "upcoming":"Agendado",
+        "timed":"Agendado",
+        "in progress":"Em andamento",
+        "inprogress":"Em andamento",
+        "in play":"Em andamento",
+        "in_play":"Em andamento",
+        "playing":"Em andamento",
+        "live":"Em andamento",
+        "1h":"Em andamento",
+        "2h":"Em andamento",
+        "ht":"Intervalo",
+        "first half":"Em andamento",
+        "second half":"Em andamento",
+        "not started":"Agendado",
+        "not_started":"Agendado",
+        "live":"Em andamento",
+        "1st half":"Em andamento",
+        "half time":"Intervalo",
+        "halftime":"Intervalo",
+        "2nd half":"Em andamento",
+        "finished":"Finalizado",
+        "full time":"Finalizado",
+        "fulltime":"Finalizado",
+        "ft":"Finalizado",
+        "after extra time":"Finalizado (prorrogação)",
+        "after penalties":"Finalizado (pênaltis)",
+        "postponed":"Adiado",
+        "delayed":"Atrasado",
+        "cancelled":"Cancelado",
+        "canceled":"Cancelado",
+        "suspended":"Suspenso",
+        "abandoned":"Interrompido",
+        "awarded":"Resultado administrativo",
+        "finalizado":"Finalizado",
+        "encerrado":"Finalizado",
+        "em andamento":"Em andamento",
+        "intervalo":"Intervalo",
+        "adiado":"Adiado",
+        "cancelado":"Cancelado",
+        "suspenso":"Suspenso"
+    };
+
+    return traducoes[normalizado] || original;
+}
+
+function criarEscudoTime(nome){
+
+    const img = document.createElement("img");
+    img.alt = nome ? "Escudo do " + nome : "Escudo do time";
+    img.width = 44;
+    img.height = 44;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.style.objectFit = "contain";
+    img.style.width = "44px";
+    img.style.height = "44px";
+    img.style.borderRadius = "0";
+    img.style.background = "transparent";
+    img.style.padding = "0";
+    img.style.boxSizing = "border-box";
+
+    const chave = normalizarTime(nome);
+    const escudos = [
+        {nomes:["fortaleza","fortaleza ec","fortaleza esporte clube"], arquivo:"fortaleza.svg"},
+        {nomes:["vila nova","vila nova fc","vila nova futebol clube","vila nova go"], arquivo:"vila-nova.svg"},
+        {nomes:["novorizontino","gremio novorizontino","gremio novorizontino sp"], arquivo:"novorizontino.svg"},
+        {nomes:["juventude","ec juventude","esporte clube juventude"], arquivo:"juventude.svg"},
+        {nomes:["athletico paranaense","athletico-pr","athletico"], arquivo:"athletico-paranaense.svg"},
+        {nomes:["atletico mineiro","atletico-mg","atletico mg"], arquivo:"atletico-mineiro.svg"},
+        {nomes:["bahia"], arquivo:"bahia.svg"},
+        {nomes:["botafogo"], arquivo:"botafogo.svg"},
+        {nomes:["chapecoense","chapecoense sc"], arquivo:"chapecoense.svg"},
+        {nomes:["corinthians"], arquivo:"corinthians.svg"},
+        {nomes:["coritiba","coritiba saf"], arquivo:"coritiba.svg"},
+        {nomes:["cruzeiro"], arquivo:"cruzeiro.svg"},
+        {nomes:["flamengo"], arquivo:"flamengo.svg"},
+        {nomes:["fluminense"], arquivo:"fluminense.svg"},
+        {nomes:["gremio","gremio fbpa"], arquivo:"gremio.svg"},
+        {nomes:["internacional","internacional rs"], arquivo:"internacional.svg"},
+        {nomes:["mirassol","mirassol fc"], arquivo:"mirassol.svg"},
+        {nomes:["palmeiras"], arquivo:"palmeiras.svg"},
+        {nomes:["red bull bragantino","bragantino","rb bragantino"], arquivo:"red-bull-bragantino.svg"},
+        {nomes:["remo","clube do remo"], arquivo:"remo.svg"},
+        {nomes:["santos","santos fc"], arquivo:"santos.svg"},
+        {nomes:["sao paulo","sao paulo fc"], arquivo:"sao-paulo.svg"},
+        {nomes:["vasco","vasco da gama","vasco da gama saf"], arquivo:"vasco.svg"},
+        {nomes:["vitoria","esporte clube vitoria"], arquivo:"vitoria.svg"}
+    ];
+
+    const time = escudos.find(item => item.nomes.includes(chave));
+
+    if(time){
+        img.src = "images/" + time.arquivo;
+        img.onerror = function(){
+            img.onerror = null;
+            img.style.display = "none";
+        };
+    }else{
+        img.style.display = "none";
+    }
+
+    return img;
+}
+
+async function loadConsultationRound(){
+
+    const select = document.getElementById("consultRoundSelect");
+    const gamesContainer = document.getElementById("consultRoundGames");
+    const message = document.getElementById("consultRoundMessage");
+
+    if(!select || !gamesContainer || !message){
+        return;
+    }
+
+    const rodada = Number(select.value);
+
+    if(!Number.isInteger(rodada) || rodada < 1 || rodada > 38){
+        message.textContent = "Selecione uma rodada válida.";
+        gamesContainer.replaceChildren();
+        return;
+    }
+
+    message.textContent = "Carregando jogos da Rodada " + rodada + "...";
+    gamesContainer.replaceChildren();
+
+    try{
+        const {data, error} = await supabaseClient
+            .from("calendario_brasileirao")
+            .select(`
+                ref_cbf,
+                rodada,
+                mandante,
+                visitante,
+                data_prevista,
+                hora_prevista,
+                status,
+                resultado_mandante,
+                resultado_visitante
+            `)
+            .eq("temporada", TEMPORADA_ATUAL)
+            .eq("rodada", rodada)
+            .order("data_prevista", {ascending:true, nullsFirst:false})
+            .order("hora_prevista", {ascending:true, nullsFirst:false})
+            .order("ref_cbf", {ascending:true});
+
+        if(error){
+            throw error;
+        }
+
+        if(!data || data.length === 0){
+            message.textContent = "Nenhum jogo cadastrado para a Rodada " + rodada + " da temporada " + TEMPORADA_ATUAL + ".";
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        data.forEach(jogo => {
+            const card = document.createElement("article");
+            card.className = "game";
+            card.style.borderRadius = "12px";
+            card.style.padding = "16px";
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+
+            const dataHora = document.createElement("span");
+            let dataFormatada = "Data a confirmar";
+            if(jogo.data_prevista){
+                const dataObj = new Date(jogo.data_prevista + "T00:00:00");
+                if(!Number.isNaN(dataObj.getTime())){
+                    dataFormatada = dataObj.toLocaleDateString("pt-BR");
+                }
+            }
+            if(jogo.hora_prevista){
+                dataFormatada += " · " + String(jogo.hora_prevista).slice(0,5);
+            }
+            dataHora.textContent = dataFormatada;
+
+            const status = document.createElement("span");
+            status.textContent = traduzirStatusJogo(jogo.status);
+
+            meta.append(dataHora, status);
+
+            const teams = document.createElement("div");
+            teams.className = "teams";
+            teams.style.display = "grid";
+            teams.style.gridTemplateColumns = "minmax(0,1fr) auto minmax(0,1fr)";
+            teams.style.alignItems = "center";
+            teams.style.gap = "10px";
+
+            const home = document.createElement("div");
+            home.style.display = "flex";
+            home.style.flexDirection = "column";
+            home.style.alignItems = "center";
+            home.style.gap = "7px";
+            home.style.minWidth = "0";
+
+            const homeLogo = criarEscudoTime(jogo.mandante);
+            const homeName = document.createElement("strong");
+            homeName.style.textAlign = "center";
+            homeName.style.overflowWrap = "anywhere";
+            homeName.style.fontSize = "13px";
+            homeName.textContent = jogo.mandante || "Mandante";
+            home.append(homeLogo, homeName);
+
+            const center = document.createElement("div");
+            center.style.textAlign = "center";
+            center.style.minWidth = "56px";
+
+            const hasScore = jogo.resultado_mandante !== null &&
+                jogo.resultado_mandante !== undefined &&
+                jogo.resultado_visitante !== null &&
+                jogo.resultado_visitante !== undefined &&
+                jogo.resultado_mandante !== "" &&
+                jogo.resultado_visitante !== "";
+
+            if(hasScore){
+                center.style.font = "700 22px monospace";
+                center.style.color = "#254aa5";
+                center.textContent = String(jogo.resultado_mandante) + " × " + String(jogo.resultado_visitante);
+            }else{
+                center.style.font = "12px monospace";
+                center.style.color = "#8a958c";
+                center.textContent = "VS";
+            }
+
+            const away = document.createElement("div");
+            away.style.display = "flex";
+            away.style.flexDirection = "column";
+            away.style.alignItems = "center";
+            away.style.gap = "7px";
+            away.style.minWidth = "0";
+
+            const awayLogo = criarEscudoTime(jogo.visitante);
+            const awayName = document.createElement("strong");
+            awayName.style.textAlign = "center";
+            awayName.style.overflowWrap = "anywhere";
+            awayName.style.fontSize = "13px";
+            awayName.textContent = jogo.visitante || "Visitante";
+            away.append(awayLogo, awayName);
+
+            teams.append(home, center, away);
+            card.append(meta, teams);
+            fragment.appendChild(card);
+        });
+
+        gamesContainer.appendChild(fragment);
+        message.textContent = "Rodada " + rodada + " · " + data.length + " jogo(s) cadastrado(s). Placar exibido quando disponível no calendário.";
+    }catch(error){
+        console.error("Erro ao consultar rodada:", error);
+        message.textContent = "Não foi possível carregar esta rodada. Verifique a conexão e as permissões de leitura do calendário.";
+    }
+}
+
+async function showTableFromMenu(){
+
+    closeSideMenu();
+    hideAllScreens();
+    updateActiveMenuItem("navTable");
+
+    const screen = document.getElementById("tableScreen");
+    if(screen){
+        screen.style.display = "block";
+        screen.scrollIntoView({
+            behavior:"smooth",
+            block:"start"
+        });
+    }
+
+    await loadBrazilianLeagueTable();
+}
+
+
+async function loadBrazilianLeagueTable(){
+
+    const message = document.getElementById("tableStandingsMessage");
+    const tbody = document.getElementById("tableStandingsBody");
+
+    if(!message || !tbody) return;
+
+    message.textContent = "Carregando classificação da temporada 2027...";
+    tbody.replaceChildren();
+
+    try{
+        const {data, error} = await supabaseClient
+            .from("calendario_brasileirao")
+            .select("mandante,visitante,status,resultado_mandante,resultado_visitante")
+            .eq("temporada", TEMPORADA_ATUAL);
+
+        if(error) throw error;
+
+        const jogos = data || [];
+        const statusFinalizados = [
+            "finished",
+            "full time",
+            "fulltime",
+            "ft",
+            "finalizado",
+            "encerrado",
+            "after extra time",
+            "after penalties"
+        ];
+
+        const clubes = new Map();
+        const obterClube = nome => {
+            const nomeOriginal = String(nome || "").trim();
+            if(!nomeOriginal) return null;
+
+            const chave = nomeOriginal
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/\s+/g, " ");
+
+            if(!clubes.has(chave)){
+                clubes.set(chave, {
+                    nome:nomeOriginal,
+                    pontos:0,
+                    jogos:0,
+                    vitorias:0,
+                    empates:0,
+                    derrotas:0,
+                    golsPro:0,
+                    golsContra:0
+                });
+            }
+
+            return clubes.get(chave);
+        };
+
+        let partidasComputadas = 0;
+
+        jogos.forEach(jogo => {
+            const status = String(jogo.status || "").trim().toLowerCase();
+            const golsMandante = Number(jogo.resultado_mandante);
+            const golsVisitante = Number(jogo.resultado_visitante);
+
+            if(
+                !statusFinalizados.includes(status) ||
+                !Number.isInteger(golsMandante) ||
+                !Number.isInteger(golsVisitante) ||
+                golsMandante < 0 ||
+                golsVisitante < 0
+            ){
+                return;
+            }
+
+            const mandante = obterClube(jogo.mandante);
+            const visitante = obterClube(jogo.visitante);
+
+            if(!mandante || !visitante) return;
+
+            mandante.jogos++;
+            visitante.jogos++;
+            mandante.golsPro += golsMandante;
+            mandante.golsContra += golsVisitante;
+            visitante.golsPro += golsVisitante;
+            visitante.golsContra += golsMandante;
+
+            if(golsMandante > golsVisitante){
+                mandante.vitorias++;
+                mandante.pontos += 3;
+                visitante.derrotas++;
+            }else if(golsMandante < golsVisitante){
+                visitante.vitorias++;
+                visitante.pontos += 3;
+                mandante.derrotas++;
+            }else{
+                mandante.empates++;
+                visitante.empates++;
+                mandante.pontos++;
+                visitante.pontos++;
+            }
+
+            partidasComputadas++;
+        });
+
+        const classificacao = Array.from(clubes.values()).sort((a,b) =>
+            b.pontos - a.pontos ||
+            b.vitorias - a.vitorias ||
+            (b.golsPro - b.golsContra) - (a.golsPro - a.golsContra) ||
+            b.golsPro - a.golsPro ||
+            a.nome.localeCompare(b.nome, "pt-BR")
+        );
+
+        if(classificacao.length === 0){
+            message.textContent = jogos.length
+                ? "Ainda não há jogos finalizados com placares válidos para montar a classificação."
+                : "Nenhum jogo encontrado para a temporada " + TEMPORADA_ATUAL + ".";
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;">Sem dados de classificação.</td></tr>';
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        classificacao.forEach((clube, indice) => {
+            const tr = document.createElement("tr");
+            const pos = document.createElement("td");
+            pos.textContent = indice + 1;
+            pos.style.textAlign = "center";
+            pos.style.fontWeight = "700";
+
+            const nome = document.createElement("td");
+            nome.textContent = clube.nome;
+            nome.className = "col-participante";
+
+            const valores = [
+                clube.pontos,
+                clube.jogos,
+                clube.vitorias,
+                clube.empates,
+                clube.derrotas,
+                clube.golsPro - clube.golsContra
+            ];
+
+            tr.appendChild(pos);
+            tr.appendChild(nome);
+
+            valores.forEach((valor, i) => {
+                const td = document.createElement("td");
+                td.textContent = valor;
+                td.style.textAlign = "center";
+                if(i === 0){
+                    td.style.fontWeight = "700";
+                    td.style.color = "#254aa5";
+                }
+                tr.appendChild(td);
+            });
+
+            fragment.appendChild(tr);
+        });
+
+        tbody.appendChild(fragment);
+        message.textContent =
+            "Classificação parcial de " + TEMPORADA_ATUAL + " · " +
+            classificacao.length + " clubes · " +
+            partidasComputadas + " jogos finalizados computados.";
+    }catch(error){
+        console.error("Erro ao carregar Tabela do Brasileirão:", error);
+        message.textContent = "Não foi possível carregar a classificação. Verifique a conexão e as permissões de leitura do calendário.";
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;">Erro ao carregar os dados.</td></tr>';
+    }
+}
+
 
 function showRankingFromMenu(){
 
