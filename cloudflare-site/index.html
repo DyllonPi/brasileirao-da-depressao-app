@@ -3617,10 +3617,17 @@ async function showSettingsFromMenu(){
     clubElement.textContent = "Carregando...";
 
     await loadCurrentProfile();
-    await loadRole();
+    let currentRole="participante";
+    try{
+        const {data:roleData,error:roleError}=await supabaseClient.from("user_roles").select("role").eq("user_id",currentUser.id).maybeSingle();
+        if(roleError)throw roleError;
+        currentRole=roleData&&roleData.role?roleData.role:"participante";
+    }catch(error){console.warn("Não foi possível consultar o cargo:",error);}
     const roleNames={diretor_tecnologia:"Diretor de Tecnologia",administrador_geral:"Administrador Geral",participante:"Participante"};
-    if(roleElement)roleElement.textContent=roleNames[role]||"Participante";
-    if(roleCard){roleCard.hidden=!isDirector();if(isDirector())await loadRoleManagement();}
+    if(roleElement)roleElement.textContent=roleNames[currentRole]||"Participante";
+    const auditNav=document.getElementById("navAudit");
+    if(auditNav)auditNav.style.display=(currentRole==="diretor_tecnologia"||currentRole==="administrador_geral")?"flex":"none";
+    if(roleCard){roleCard.hidden=currentRole!=="diretor_tecnologia";if(currentRole==="diretor_tecnologia"&&window.loadSettingsRoleManagement)await window.loadSettingsRoleManagement();}
 
     nameElement.textContent =
         currentProfile && currentProfile.nome_completo
@@ -8853,7 +8860,7 @@ async function loadRole(){
  const {data,error}=await supabaseClient.from('user_roles').select('role').eq('user_id',uid).maybeSingle();
  if(error){console.warn('Não foi possível consultar o nível de acesso:',error.message);return;}
  role=data?data.role:'participante';
- const navAudit=$('navAudit');if(navAudit)navAudit.hidden=!isAdmin();
+ const navAudit=$('navAudit');if(navAudit)navAudit.style.display=isAdmin()?'flex':'none';
 }
 function criteriaFields(criterias,prefix,values){
  let html='';
@@ -8975,6 +8982,7 @@ async function loadRoleManagement(){
   return '<div class="ev-row" style="justify-content:space-between;border-bottom:1px solid #eef1ec;padding:9px 0"><span>'+esc(x.nome||'Participante')+'</span><span class="ev-row"><select id="evrole_'+x.user_id+'" '+(current==='diretor_tecnologia'?'disabled':'')+' style="padding:7px;border:1px solid #c5cdc4;border-radius:7px"><option value="participante" '+(current==='participante'?'selected':'')+'>Participante</option><option value="administrador_geral" '+(current==='administrador_geral'?'selected':'')+'>Administrador Geral</option>'+(current==='diretor_tecnologia'?'<option value="diretor_tecnologia" selected>Diretor de Tecnologia</option>':'')+'</select><button class="ev-btn secondary" type="button" onclick="saveRelampagoRole(\''+x.user_id+'\')">Salvar</button></span></div>';
  }).join('');
 }
+window.loadSettingsRoleManagement=loadRoleManagement;
 window.saveRelampagoRole=async function(id){
  const sel=$('evrole_'+id);if(!sel)return;
  if(sel.value==='diretor_tecnologia'){alert('O cargo de Diretor de Tecnologia não pode ser concedido por este painel.');return;}
