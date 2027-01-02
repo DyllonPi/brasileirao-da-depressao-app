@@ -8771,7 +8771,7 @@ const defs=[
  {key:'cartoes_total',name:'Total de cartões',kind:'number'},
  {key:'escanteios_total',name:'Total de escanteios',kind:'number'}
 ];
-let role=null, allEvents=[], criteriaByEvent={}, myPicks={}, eventResults={}, eventPoints={};
+let role=null, allEvents=[], criteriaByEvent={}, myPicks={}, eventResults={}, eventPoints={}, eventRanks={}, profileNames={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isAdmin=()=>role==='diretor_tecnologia'||role==='administrador_geral';
@@ -8843,17 +8843,18 @@ async function createEvent(e){
  e.preventDefault();
  const msg=$('evCreateMsg');msg.textContent='Salvando evento...';
  const uid=(window.currentUser||currentUser).id;
+ const selected=defs.filter(c=>$('evc_'+c.key).checked).map(c=>({chave:c.key,nome:c.name,ativo:true,pontos:Number($('evp_'+c.key).value)||0,configuracao:{}}));
+ const custom=$('ev_custom_name').value.trim();
+ if(custom){const key='custom_'+custom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);selected.push({chave:key,nome:custom,ativo:true,pontos:Number($('ev_custom_points').value)||0,configuracao:{campo_palpite:key,campo_resultado:key,modo:'exato'}});}
+ if(!selected.length){msg.textContent='Selecione pelo menos um critério.';return;}
  const kickoff=new Date($('ev_kickoff').value);
  if(!Number.isFinite(kickoff.getTime())||kickoff<=new Date()){msg.textContent='Informe um horário futuro.';return;}
  const home=$('ev_home').value.trim(),away=$('ev_away').value.trim();
  if(home.toLowerCase()===away.toLowerCase()){msg.textContent='Os clubes precisam ser diferentes.';return;}
  const {data,error}=await supabaseClient.from('eventos_pontos').insert({titulo:$('ev_title').value.trim(),descricao:$('ev_desc').value.trim(),competicao:$('ev_comp').value.trim(),mandante:home,visitante:away,inicio_em:kickoff.toISOString(),temporada:TEMPORADA_ATUAL,status:'programado',criado_por:uid}).select('*').single();
  if(error){msg.textContent='Não foi possível criar: '+error.message;return;}
- const selected=defs.filter(c=>$('evc_'+c.key).checked).map(c=>({evento_id:data.id,chave:c.key,nome:c.name,ativo:true,pontos:Number($('evp_'+c.key).value)||0,configuracao:{}}));
- const custom=$('ev_custom_name').value.trim();
- if(custom){const key='custom_'+custom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);selected.push({evento_id:data.id,chave:key,nome:custom,ativo:true,pontos:Number($('ev_custom_points').value)||0,configuracao:{campo_palpite:key,campo_resultado:key,modo:'exato'}});}
- if(!selected.length){await supabaseClient.from('eventos_pontos').delete().eq('id',data.id);msg.textContent='Selecione pelo menos um critério.';return;}
- const {error:ce}=await supabaseClient.from('eventos_criterios').insert(selected);
+ const criteriaRows=selected.map(c=>Object.assign({evento_id:data.id},c));
+ const {error:ce}=await supabaseClient.from('eventos_criterios').insert(criteriaRows);
  if(ce){msg.textContent='Evento criado, mas houve erro ao salvar critérios: '+ce.message;return;}
  msg.textContent='Evento criado como programado. Abra a participação quando desejar.';
  $('evCreateForm').reset();
@@ -8914,18 +8915,22 @@ async function loadEvents(){
  if(error){$('eventsList').innerHTML='<p class="ev-message">Erro ao carregar eventos: '+esc(error.message)+'</p>';return;}
  allEvents=events||[];
  const ids=allEvents.map(e=>e.id);
- criteriaByEvent={};myPicks={};eventResults={};eventPoints={};
+ criteriaByEvent={};myPicks={};eventResults={};eventPoints={};eventRanks={};profileNames={};
  if(ids.length){
-  const [cr,pk,rs,pt]=await Promise.all([
+  const [cr,pk,rs,pt,allPts,profiles]=await Promise.all([
    supabaseClient.from('eventos_criterios').select('*').in('evento_id',ids),
    supabaseClient.from('eventos_palpites').select('*').eq('user_id',currentUser.id).in('evento_id',ids),
    supabaseClient.from('eventos_resultados').select('*').in('evento_id',ids),
-   supabaseClient.from('eventos_pontos_lancamentos').select('*').eq('user_id',currentUser.id).in('evento_id',ids)
+   supabaseClient.from('eventos_pontos_lancamentos').select('*').eq('user_id',currentUser.id).in('evento_id',ids),
+   supabaseClient.from('eventos_pontos_lancamentos').select('evento_id,user_id,pontos').in('evento_id',ids),
+   supabaseClient.from('profiles').select('id,nome_completo')
   ]);
   (cr.data||[]).forEach(c=>(criteriaByEvent[c.evento_id]||(criteriaByEvent[c.evento_id]=[])).push(c));
   (pk.data||[]).forEach(p=>myPicks[p.evento_id]=p);
   (rs.data||[]).forEach(r=>eventResults[r.evento_id]=r);
   (pt.data||[]).forEach(p=>eventPoints[p.evento_id]=p);
+  (profiles.data||[]).forEach(p=>profileNames[p.id]=p.nome_completo||'Participante');
+  (allPts.data||[]).forEach(p=>(eventRanks[p.evento_id]||(eventRanks[p.evento_id]=[])).push(p));
  }
  const card=$('eventsHomeCard');
  const active=allEvents.some(e=>['aberto','programado'].includes(e.status));
@@ -8946,7 +8951,7 @@ async function loadEvents(){
    html+='<div class="ev-section">'+(pick?'Editar seu palpite':'Enviar seu palpite')+'</div><div class="ev-grid">'+criteriaFields(cs,'pick_'+e.id,pick?pick.dados:null)+'</div>'+button(pick?'Atualizar palpite':'Participar do evento',"submitRelampagoPick('"+e.id+"')");
   }else if(e.status==='aberto'&&!canPick){html+='<p class="ev-message">Prazo encerrado: os palpites estão bloqueados.</p>';}
   if(pick)html+='<p class="ev-message">Seu palpite foi enviado. Você pode editá-lo até o início da partida.</p>';
-  if(e.status==='encerrado'&&result){html+='<div class="ev-section">Resultado oficial</div><p>'+Object.entries(result.dados||{}).map(([k,v])=>esc(k.replace(/_/g,' '))+': <strong>'+esc(v)+'</strong>').join(' · ')+'</p><p><strong>Seus pontos neste evento: '+(pts?pts.pontos:0)+'</strong></p>';}
+  if(e.status==='encerrado'&&result){html+='<div class="ev-section">Resultado oficial</div><p>'+Object.entries(result.dados||{}).map(([k,v])=>esc(k.replace(/_/g,' '))+': <strong>'+esc(v)+'</strong>').join(' · ')+'</p><p><strong>Seus pontos neste evento: '+(pts?pts.pontos:0)+'</strong></p><div class="ev-section">Classificação do evento</div><ol>'+((eventRanks[e.id]||[]).sort((a,b)=>b.pontos-a.pontos).map(p=>'<li>'+esc(profileNames[p.user_id]||'Participante')+' — <strong>'+p.pontos+' pts</strong></li>').join('')||'<li>Nenhum palpite registrado.</li>')+'</ol>';}
   if(isAdmin()&&e.status!=='cancelado'){
    html+='<details style="margin-top:12px"><summary style="font-weight:700;color:#254aa5;cursor:pointer">'+(e.status==='encerrado'?'Corrigir resultado oficial':'Lançar resultado oficial')+'</summary><p class="ev-muted">Informe os dados oficiais da partida. A confirmação calcula ou recalcula os pontos e registra a alteração na auditoria.</p><div class="ev-grid">'+criteriaFields(cs,'result_'+e.id,result?result.dados:null)+'</div>'+button(e.status==='encerrado'?'Salvar correção':'Confirmar resultado e calcular pontos',"finishRelampagoEvent('"+e.id+"')")+'</details>';
   }
