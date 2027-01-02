@@ -1478,8 +1478,18 @@ MENU LATERAL
             id="navEvents"
             class="side-menu-item"
             onclick="showEventsFromMenu()">
-            <span class="menu-icon">⚡</span>
+            <span class="menu-icon"><img src="images/icone-palpite-relampago.svg" alt=""></span>
             <span>Palpites Relâmpago</span>
+        </button>
+
+        <button
+            type="button"
+            id="navAudit"
+            class="side-menu-item"
+            onclick="showAuditEventsFromMenu()"
+            hidden>
+            <span class="menu-icon"><img src="images/icone-auditoria-eventos.svg" alt=""></span>
+            <span>Auditoria de eventos</span>
         </button>
 
         <button
@@ -1530,6 +1540,14 @@ MENU LATERAL
 
 </button>
 
+
+<div id="authCallbackBranding" role="status" aria-live="polite" style="display:none;position:fixed;inset:0;z-index:10050;background:linear-gradient(145deg,#071b33,#0d3157);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;">
+    <div style="max-width:340px;">
+        <img src="images/logo-azul-removebg-preview.png" alt="" style="width:104px;height:104px;object-fit:contain;margin-bottom:16px;">
+        <h1 style="font:700 25px Georgia,serif;margin:0 0 10px;">Brasileirão da Depressão</h1>
+        <p style="font-size:14px;line-height:1.5;color:#d5e4dc;">Concluindo seu acesso com segurança...</p>
+    </div>
+</div>
 
 <!-- ============================================================
 LOGIN
@@ -2474,10 +2492,19 @@ CONFIGURACOES
                 <div id="settingsEmail" style="font-weight:600;margin-top:4px;overflow-wrap:anywhere;">Carregando...</div>
             </div>
 
-            <div>
+            <div style="margin-bottom:12px;">
                 <div style="font-size:12px;color:#667085;">Time do coração</div>
                 <div id="settingsClub" style="font-weight:600;margin-top:4px;">Carregando...</div>
             </div>
+            <div>
+                <div style="font-size:12px;color:#667085;">Cargo no aplicativo</div>
+                <div id="settingsRole" style="font-weight:700;margin-top:4px;color:#254aa5;">Carregando...</div>
+            </div>
+        </article>
+        <article id="settingsRoleManagement" hidden style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
+            <h2 style="font-size:17px;margin:0 0 8px;">Hierarquia de usuários</h2>
+            <p style="font-size:13px;color:#667085;line-height:1.5;margin:0 0 12px;">Somente o Diretor de Tecnologia pode conceder ou retirar o cargo de Administrador Geral.</p>
+            <div id="settingsRoleRows">Carregando usuários...</div>
         </article>
 
         <article id="changeClubCard" hidden style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
@@ -2515,15 +2542,16 @@ CONFIGURACOES
         </article>
 
         <article id="pwaInstallCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
-            <h2 style="font-size:17px;margin:0 0 8px;">Instalar no celular</h2>
-            <p id="pwaInstallStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Prepare seu aplicativo para abrir direto pela tela inicial.</p>
+            <h2 style="font-size:17px;margin:0 0 8px;">Instalação do site pelo navegador</h2>
+            <p id="pwaInstallStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Instala somente a versão web do site na tela inicial. As atualizações do site chegam automaticamente pelo navegador; esta opção não instala o APK Android.</p>
             <button id="pwaInstallButton" type="button" onclick="installPWA()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
-                Instalar aplicativo
+                Instalar site
             </button>
         </article>
 
         <article id="appVersionCard" style="background:var(--settings-card,#fff);border:1px solid #e5e7eb;border-radius:16px;padding:18px;">
-            <h2 style="font-size:17px;margin:0 0 8px;">Versão do aplicativo</h2>
+            <h2 style="font-size:17px;margin:0 0 8px;">Aplicativo Android (APK)</h2>
+            <p style="font-size:13px;color:#667085;line-height:1.5;margin:0 0 10px;">Instalação e atualização do aplicativo Android. Este instalador é separado da instalação do site pelo navegador.</p>
             <p id="appInstalledVersion" style="font-size:13px;font-weight:600;margin:0 0 8px;">Verificando instalação...</p>
             <p id="appVersionStatus" role="status" aria-live="polite" style="font-size:14px;color:#667085;line-height:1.5;margin:0 0 14px;">Consultando a versão mais recente...</p>
             <button id="appUpdateButton" type="button" onclick="openAppUpdateScreen()" hidden style="width:100%;padding:12px;border:0;border-radius:10px;background:#254aa5;color:#fff;font-weight:600;cursor:pointer;">
@@ -2602,7 +2630,7 @@ CONFIGURACOES
             </p>
 
             <div style="font-size:12px;color:#667085;margin-bottom:14px;">
-                Versão: <span id="aboutAppVersion">1.1.6.2</span>
+                Versão: <span id="aboutAppVersion">1.1.6.3</span>
             </div>
 
             <h3 style="font-size:15px;margin:0 0 8px;">Regras de pontuação</h3>
@@ -3567,15 +3595,20 @@ async function showSettingsFromMenu(){
     }
 
     checkAppUpdate();
+    updatePwaInstallUi();
 
     const nameElement = document.getElementById("settingsName");
     const emailElement = document.getElementById("settingsEmail");
     const clubElement = document.getElementById("settingsClub");
 
+    const roleElement=document.getElementById("settingsRole");
+    const roleCard=document.getElementById("settingsRoleManagement");
     if(!currentUser){
         nameElement.textContent = "Faça login para consultar";
         emailElement.textContent = "Faça login para consultar";
         clubElement.textContent = "Faça login para consultar";
+        if(roleElement)roleElement.textContent="Faça login para consultar";
+        if(roleCard)roleCard.hidden=true;
         return;
     }
 
@@ -3584,6 +3617,10 @@ async function showSettingsFromMenu(){
     clubElement.textContent = "Carregando...";
 
     await loadCurrentProfile();
+    await loadRole();
+    const roleNames={diretor_tecnologia:"Diretor de Tecnologia",administrador_geral:"Administrador Geral",participante:"Participante"};
+    if(roleElement)roleElement.textContent=roleNames[role]||"Participante";
+    if(roleCard){roleCard.hidden=!isDirector();if(isDirector())await loadRoleManagement();}
 
     nameElement.textContent =
         currentProfile && currentProfile.nome_completo
@@ -4408,7 +4445,7 @@ TEMPORADA
 ============================================================ */
 
 const TEMPORADA_ATUAL = 2027;
-const APP_VERSION = "1.1.6.2";
+const APP_VERSION = "1.1.6.3";
 const APP_RELEASES_API = "https://api.github.com/repos/DyllonPi/brasileirao-da-depressao-app/releases/latest";
 let latestAppDownloadUrl = null;
 
@@ -8578,7 +8615,12 @@ document.addEventListener(
         );
 
         if (hasTokens || hasCode || hasAuthError) {
+            const branded=document.getElementById("authCallbackBranding");
+            if(branded)branded.style.display="flex";
+            document.title="Brasileirão da Depressão";
             await window.handleGoogleCallback(url.href);
+            if(branded)branded.style.display="none";
+            try{window.history.replaceState({},document.title,window.location.pathname);}catch(_){}
             return;
         }
 
@@ -8619,18 +8661,20 @@ function updatePwaInstallUi() {
     const status = document.getElementById("pwaInstallStatus");
     const button = document.getElementById("pwaInstallButton");
     const versionLabel = document.getElementById("appInstalledVersion");
+    const pwaCard = document.getElementById("pwaInstallCard");
     const isNativeAndroid = !!(window.AndroidDB &&
         typeof window.AndroidDB.getAppVersionName === "function");
 
+    if (pwaCard) pwaCard.hidden = isNativeAndroid;
     if (versionLabel && !isNativeAndroid) {
         versionLabel.textContent = isPwaInstalled()
             ? "PWA instalada · versão " + APP_VERSION
-            : "Versão web · " + APP_VERSION + " (não instalada como aplicativo)";
+            : "Site pelo navegador · versão " + APP_VERSION + " (PWA não instalada)";
     }
     if (!status || !button) return;
 
     if (isPwaInstalled()) {
-        status.textContent = "O Brasileirão da Depressão já está instalado neste dispositivo. As atualizações são recebidas automaticamente.";
+        status.textContent = "O site Brasileirão da Depressão já está instalado pelo navegador. As atualizações do site são automáticas.";
         button.textContent = "Aplicativo instalado";
         button.disabled = true;
         button.style.opacity = ".65";
@@ -8791,11 +8835,14 @@ function setup(){
  const footer=$('predictionFooter');
  if(footer&&!$('eventsHomeCard')) footer.insertAdjacentHTML('afterend','<div id="eventsHomeCard"><h3>⚡ Palpites Relâmpago</h3><p>Eventos especiais valendo pontos extras no ranking.</p><button class="ev-btn" type="button" onclick="showEventsFromMenu()">Ver eventos</button></div>');
  if(!$('eventsScreen')){
-  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsAuditArea"></div><div id="eventsFilters" class="ev-row" style="margin:15px 0;gap:6px"></div><div id="eventsList"></div></section>');
+  document.body.insertAdjacentHTML('beforeend','<section id="eventsScreen" style="display:none"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Palpites Relâmpago</h1></div><div id="eventsAdminArea"></div><div id="eventsFilters" class="ev-row" style="margin:15px 0;gap:6px"></div><div id="eventsList"></div></section>');
+ }
+ if(!$('auditEventsScreen')){
+  document.body.insertAdjacentHTML('beforeend','<section id="auditEventsScreen" style="display:none;padding:0 16px 44px"><div class="header-container"><button class="ev-btn secondary" type="button" onclick="showHomeFromMenu()">← Voltar</button><h1 style="margin:0 auto;text-align:center;font:700 25px Georgia">Auditoria de eventos</h1></div><article class="ev-card"><p class="ev-muted">Registro administrativo de criação e alterações de eventos, resultados e cargos. Acesso restrito.</p><div id="auditEventsRows">Carregando auditoria...</div></article></section>');
  }
  const oldHide=window.hideAllScreens;
  if(oldHide&&!oldHide.__eventsWrapped){
-  const wrapped=function(){oldHide();const s=$('eventsScreen');if(s)s.style.display='none';};
+  const wrapped=function(){oldHide();const s=$('eventsScreen');if(s)s.style.display='none';const a=$('auditEventsScreen');if(a)a.style.display='none';};
   wrapped.__eventsWrapped=true;window.hideAllScreens=wrapped;
  }
 }
@@ -8806,6 +8853,7 @@ async function loadRole(){
  const {data,error}=await supabaseClient.from('user_roles').select('role').eq('user_id',uid).maybeSingle();
  if(error){console.warn('Não foi possível consultar o nível de acesso:',error.message);return;}
  role=data?data.role:'participante';
+ const navAudit=$('navAudit');if(navAudit)navAudit.hidden=!isAdmin();
 }
 function criteriaFields(criterias,prefix,values){
  let html='';
@@ -8919,7 +8967,7 @@ async function finishEvent(id){
 }
 
 async function loadRoleManagement(){
- const host=$('evRoleRows');if(!host||!isDirector())return;
+ const host=$('settingsRoleRows');if(!host||!isDirector())return;
  const {data:p,error}=await supabaseClient.rpc('listar_usuarios_gerenciar_eventos');
  if(error){host.textContent='Não foi possível carregar a hierarquia.';return;}
  host.innerHTML=(p||[]).map(x=>{
@@ -8938,14 +8986,15 @@ window.saveRelampagoRole=async function(id){
 
 
 async function loadEventsAudit(){
- const host=$('evAuditRows');if(!host||!isAdmin())return;
- const [logs,people]=await Promise.all([
+ const host=$('auditEventsRows');if(!host||!isAdmin())return;
+ const [logs,people,events]=await Promise.all([
   supabaseClient.from('eventos_auditoria').select('id,evento_id,ator_id,acao,dados_anteriores,dados_novos,criado_em').order('criado_em',{ascending:false}).limit(100),
-  supabaseClient.rpc('listar_participantes_eventos')
+  supabaseClient.rpc('listar_participantes_eventos'),
+  supabaseClient.from('eventos_pontos').select('id,titulo')
  ]);
  if(logs.error){host.textContent='Não foi possível carregar a auditoria: '+logs.error.message;return;}
  const names={};(people.data||[]).forEach(p=>names[p.user_id]=p.nome||'Participante');
- const eventNames={};allEvents.forEach(e=>eventNames[e.id]=e.titulo);
+ const eventNames={};(events.data||[]).forEach(e=>eventNames[e.id]=e.titulo);
  const labels={evento_criado:'Evento criado',evento_atualizado:'Evento atualizado',resultado_confirmado:'Resultado confirmado',resultado_corrigido:'Resultado corrigido',cargo_atualizado:'Cargo de usuário alterado'};
  if(!logs.data||!logs.data.length){host.innerHTML='<p class="ev-muted">Ainda não há registros de auditoria.</p>';return;}
  host.innerHTML=logs.data.map(x=>{
@@ -8986,11 +9035,9 @@ async function loadEvents(){
  const active=allEvents.some(e=>['aberto','programado'].includes(e.status));
  if(card)card.style.display=active?'block':'none';
  $('eventsAdminArea').innerHTML=adminForm();
- $('eventsAuditArea').innerHTML=isAdmin()?'<div class="ev-card" id="evAuditCard"><h2 class="ev-title">Auditoria administrativa</h2><p class="ev-muted">Histórico de criação, alterações, resultados e mudanças de cargos.</p><div id="evAuditRows">Carregando auditoria...</div></div>':'';
- if(isAdmin())loadEventsAudit();
+  const navAudit=$('navAudit');if(navAudit)navAudit.hidden=!isAdmin();
  const filterDefs=[['todos','Todos'],['aberto','Abertos'],['programado','Programados'],['encerrado','Encerrados']];
  $('eventsFilters').innerHTML=filterDefs.map(x=>'<button type="button" class="ev-btn '+(eventFilter===x[0]?'':'secondary')+'" onclick="setRelampagoFilter(\''+x[0]+'\')">'+x[1]+' ('+allEvents.filter(e=>x[0]==='todos'?true:e.status===x[0]).length+')</button>').join('');
- if(isDirector()){$('eventsAdminArea').insertAdjacentHTML('beforeend','<div class="ev-card" id="evRoleManagement"><h2 class="ev-title">Hierarquia de usuários</h2><p class="ev-muted">Somente o Diretor de Tecnologia pode conceder ou retirar o cargo de Administrador Geral.</p><div id="evRoleRows">Carregando usuários...</div></div>');loadRoleManagement();}
  const form=$('evCreateForm');if(form)form.addEventListener('submit',createEvent);
  if(!allEvents.length){$('eventsList').innerHTML='<div class="ev-card"><p class="ev-muted">Ainda não há eventos disponíveis.</p></div>';return;}
  let html='';
@@ -9017,6 +9064,7 @@ async function loadEvents(){
 }
 window.setRelampagoFilter=async function(filter){eventFilter=filter;await loadEvents();};
 window.showEventsFromMenu=function(){setup();closeSideMenu();hideAllScreens();updateActiveMenuItem('navEvents');$('eventsScreen').style.display='block';loadEvents();};
+window.showAuditEventsFromMenu=async function(){setup();closeSideMenu();await loadRole();if(!isAdmin()){alert('Esta área é exclusiva para Administradores Gerais e o Diretor de Tecnologia.');return;}hideAllScreens();updateActiveMenuItem('navAudit');$('auditEventsScreen').style.display='block';await loadEventsAudit();};
 window.openRelampagoEvent=openEvent;
 window.submitRelampagoPick=submitPick;
 window.finishRelampagoEvent=finishEvent;
