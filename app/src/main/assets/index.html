@@ -3434,7 +3434,6 @@ async function refreshClubChangeCard(){
         }
         if(select)select.disabled=jaTrocou;
         if(button){button.disabled=jaTrocou;button.textContent=jaTrocou?"Troca já utilizada nesta temporada":"Atualizar time";}
-        if(status)status.textContent="";
     }catch(error){
         console.warn("Não foi possível verificar a elegibilidade para troca de time:",error);
         card.hidden=true;
@@ -3473,9 +3472,8 @@ async function saveSeasonClubChange(){
             else status.textContent="Não foi possível atualizar seu time. Tente novamente.";
         }
     }finally{
-        if(button&&!button.disabled){button.textContent="Atualizar time";}
-        if(button&&button.disabled===false)button.disabled=false;
-        if(button&&currentProfile&&currentProfile.clube===novoClube)button.disabled=true;
+        if(button)button.textContent="Atualizar time";
+        await refreshClubChangeCard();
     }
 }
 
@@ -8471,6 +8469,7 @@ document.addEventListener(
     }
 })();</script>
 
+<script>
 function showAppUpdateNotice(version){
     const notice=document.getElementById("appUpdateNotice");
     const text=document.getElementById("appUpdateNoticeText");
@@ -8493,6 +8492,7 @@ async function openUpdateFromHomeNotice(){
     await showSettingsFromMenu();
     await openAppUpdateScreen();
 }
+</script>
 
 <div id="appUpdateNotice" role="dialog" aria-modal="true" aria-labelledby="appUpdateNoticeTitle" style="display:none;position:fixed;inset:0;z-index:9700;align-items:center;justify-content:center;padding:22px;background:rgba(4,15,30,.68);">
     <article style="width:100%;max-width:390px;background:#fff;color:#17243a;border:2px solid #e2c300;border-radius:20px;padding:24px;box-shadow:0 18px 55px rgba(0,0,0,.3);text-align:center;">
